@@ -1181,13 +1181,6 @@ a:hover {
 
 /* -------------------------------------------------------------- game card */
 
-.paste-hint {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
 .sequence-input {
   width: 100%;
   min-height: 52px;

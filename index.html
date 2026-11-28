@@ -234,24 +234,20 @@
           </div>
         </section>
 
-        <section class="card game-card">
+        <section class="card game-card" aria-label="Transcript">
           <div class="card-head">
-            <div>
-              <div class="eyebrow">Game</div>
-              <h2>Paste a transcript to analyze</h2>
-            </div>
-            <button id="btn-example" class="btn btn-small btn-ghost" type="button" aria-label="Load example game">Example</button>
+            <div class="eyebrow">Transcript</div>
           </div>
-          <p class="paste-hint" id="paste-hint">Paste a transcript anywhere — analysis starts automatically.</p>
           <label class="visually-hidden" for="sequence-input">Game sequence or board position</label>
           <textarea id="sequence-input" class="sequence-input" spellcheck="false" rows="2"
-                    aria-describedby="sequence-help paste-hint"
+                    aria-describedby="sequence-help"
                     placeholder="Paste a game transcript (e.g. c4c5c6c3…) or a 64-square board"></textarea>
           <p id="sequence-help" class="visually-hidden">Paste move pairs such as c4 c5 c6, or a 64-character board using X for Black, O for White and dash for empty.</p>
           <div class="game-actions">
             <button id="btn-load" class="btn btn-small btn-primary" type="button">Load &amp; analyze</button>
             <button id="btn-copy" class="btn btn-small btn-ghost" type="button">Copy sequence</button>
             <button id="btn-new" class="btn btn-small btn-ghost" type="button">New game</button>
+            <button id="btn-example" class="btn btn-small btn-ghost" type="button" aria-label="Load example game">Example</button>
           </div>
           <div class="sequence-meta" id="sequence-meta" hidden></div>
           <div class="move-list" id="move-list" role="group" aria-label="Moves"></div>
