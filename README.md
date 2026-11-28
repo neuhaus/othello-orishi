@@ -1,4 +1,4 @@
-# Othello Orishi
+# Othello Orishi 織り師
 
 A web version of the **analysis function of [Othello Sensei](https://github.com/borassi/othello-sensei)**.
 
