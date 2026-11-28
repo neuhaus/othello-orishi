@@ -527,9 +527,10 @@ function squareLabel(index) {
 
 function formatBoardEval(value) {
   if (!Number.isFinite(value)) return '';
-  if (Math.abs(value) < 0.005) return '0';
-  const digits = window.innerWidth < 380 ? 0 : window.innerWidth < 520 ? 1 : 2;
-  return `${value > 0 ? '+' : '-'}${Math.abs(value).toFixed(digits)}`;
+  // Sensei's board format: a leading sign and always two decimals. A value
+  // that rounds to zero is shown as +0.00 rather than -0.00.
+  const text = Math.abs(value).toFixed(2);
+  return `${value < 0 && text !== '0.00' ? '-' : '+'}${text}`;
 }
 
 function spokenEval(value) {
