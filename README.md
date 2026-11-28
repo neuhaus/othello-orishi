@@ -27,6 +27,8 @@ just the part that answers “where did this game go wrong?”.
   immediately.
 - **Copy sequence** and **New game**.
 - **Responsive** layout: the board and sidebar stack on phones.
+- **Light and dark themes**: the palette follows the operating system
+  (`prefers-color-scheme`); the board keeps its felt-green look in both.
 - **Analysis options** in the burger menu at the top right: opening-book toggle,
   board evaluations and analysis time per position.
 

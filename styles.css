@@ -5,6 +5,7 @@
  */
 
 :root {
+  color-scheme: dark;
   --bg: #0b0e13;
   --bg-soft: #10151d;
   --panel: rgba(20, 26, 35, 0.86);
@@ -24,10 +25,100 @@
   --board-a: #24483b;
   --board-edge: #0f151c;
   --shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+  --card-shadow: 0 16px 38px rgba(0, 0, 0, 0.23);
+
+  /* Gold used for text on the page surface. The darker --accent keeps its
+     role as a fill (primary button, board highlight). */
+  --accent-text: #e0b96d;
+  --focus-ring: #f0c97d;
+
+  --panel-top: rgba(28, 35, 47, 0.82);
+  --panel-bottom: rgba(18, 23, 32, 0.72);
+  --field-bg: rgba(4, 8, 13, 0.34);
+  --popover-bg: rgba(11, 15, 21, 0.95);
+  --toast-bg: rgba(16, 22, 30, 0.96);
+  --scroll-thumb: #3d4654;
+
+  /* The board frame and labels stay dark in both themes; the felt and the
+     discs are the same physical gameboard. */
+  --board-label: #93a0b3;
+  --board-ink: #e9eef6;
+
+  /* Score graph, read from JS so the canvas matches the theme. */
+  --graph-bg: rgba(5, 9, 14, 0.32);
+  --graph-grid-strong: rgba(190, 205, 225, 0.24);
+  --graph-grid-soft: rgba(190, 205, 225, 0.08);
+  --graph-label-strong: rgba(190, 205, 225, 0.72);
+  --graph-label: rgba(190, 205, 225, 0.62);
+  --graph-axis: rgba(190, 205, 225, 0.58);
+  --graph-column: rgba(224, 185, 109, 0.075);
+  --graph-idle: rgba(190, 205, 225, 0.25);
+  --graph-current-fill: #e0b96d;
+  --graph-current-stroke: #f3d596;
+  --graph-black-fill: #dbe5f1;
+  --graph-black-stroke: #f4f8fd;
+  --graph-white-fill: #364052;
+  --graph-white-stroke: #7f8da2;
+  --graph-even-fill: #7f8da2;
+  --graph-even-stroke: #a8b5c7;
   --radius: 18px;
   --radius-small: 11px;
   --font-sans: "Outfit", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+}
+
+
+/* Bright theme, following the operating system. The board itself keeps its
+ * felt-green and dark frame so it still looks like a physical board. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f2ec;
+    --bg-soft: #ece9e1;
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-solid: #ffffff;
+    --panel-raised: #f4f1ea;
+    --line: rgba(38, 52, 71, 0.14);
+    --line-strong: rgba(38, 52, 71, 0.26);
+    --text: #17212e;
+    --muted: #4b5a6d;
+    --muted-soft: #5a687b;
+    --accent: #e0b96d;
+    --accent-strong: #f0c97d;
+    --accent-ink: #2b1f06;
+    --green: #12744a;
+    --red: #b3262f;
+    --blue: #1c5bb8;
+    --shadow: 0 18px 40px rgba(24, 34, 48, 0.14);
+    --card-shadow: 0 14px 30px rgba(24, 34, 48, 0.1);
+
+    --accent-text: #7a5510;
+    --focus-ring: #8a5f12;
+
+    --panel-top: rgba(255, 255, 255, 0.94);
+    --panel-bottom: rgba(246, 243, 236, 0.9);
+    --field-bg: #ffffff;
+    --popover-bg: #ffffff;
+    --toast-bg: #ffffff;
+    --scroll-thumb: #b7b2a6;
+
+    --graph-bg: #f2efe7;
+    --graph-grid-strong: rgba(38, 52, 71, 0.3);
+    --graph-grid-soft: rgba(38, 52, 71, 0.12);
+    --graph-label-strong: rgba(38, 52, 71, 0.85);
+    --graph-label: rgba(38, 52, 71, 0.75);
+    --graph-axis: rgba(38, 52, 71, 0.8);
+    --graph-column: rgba(150, 110, 34, 0.12);
+    --graph-idle: rgba(56, 72, 92, 0.3);
+    --graph-current-fill: #b48c45;
+    --graph-current-stroke: #6f4f10;
+    --graph-black-fill: #263243;
+    --graph-black-stroke: #0c1420;
+    --graph-white-fill: #eaeef5;
+    --graph-white-stroke: #9dabbd;
+    --graph-even-fill: #8b97a8;
+    --graph-even-stroke: #5d6a7c;
+  }
 }
 
 * {
@@ -64,7 +155,7 @@
 
 .skip-link:focus-visible {
   transform: translateY(0);
-  outline: 3px solid #fff;
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -103,7 +194,7 @@
 
 /* A consistent, high-contrast focus ring on every interactive element. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--accent-strong);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -117,23 +208,19 @@
 }
 
 .graph-box canvas:focus-visible {
-  outline: 3px solid var(--accent-strong);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
   border-radius: 10px;
 }
 
 #analysis:focus-visible {
-  outline: 3px solid var(--accent-strong);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 4px;
   border-radius: var(--radius);
 }
 
 #analysis {
   scroll-margin-top: 18px;
-}
-
-html {
-  color-scheme: dark;
 }
 
 body {
@@ -166,7 +253,7 @@ button {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -204,10 +291,11 @@ a:hover {
   flex: 0 0 auto;
   border-radius: 14px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02)),
-    #1a2230;
+    linear-gradient(145deg, color-mix(in srgb, var(--text) 10%, transparent), transparent 70%),
+    var(--panel-raised);
   border: 1px solid var(--line-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 25px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    0 8px 20px rgba(15, 23, 35, 0.14);
 }
 
 .brand-disc {
@@ -221,6 +309,7 @@ a:hover {
 .brand-disc.light {
   left: 7px;
   background: radial-gradient(circle at 33% 28%, #ffffff, #d6deea 58%, #aeb9c9);
+  box-shadow: inset 0 0 0 1px rgba(30, 42, 58, 0.14);
 }
 
 .brand-disc.dark {
@@ -244,7 +333,7 @@ a:hover {
 }
 
 .brand-name em {
-  color: var(--accent);
+  color: var(--accent-text);
   font-style: normal;
 }
 
@@ -263,7 +352,7 @@ a:hover {
 }
 
 .topbar-icon[aria-expanded="true"] {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: rgba(224, 185, 109, 0.5);
   background: rgba(224, 185, 109, 0.12);
 }
@@ -276,7 +365,7 @@ a:hover {
   padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(20, 26, 35, 0.72);
+  background: var(--panel);
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
@@ -301,7 +390,7 @@ a:hover {
 }
 
 .status-pill.is-analyzing {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .status-pill.is-done {
@@ -364,13 +453,13 @@ a:hover {
 .btn-ghost {
   color: var(--muted);
   border-color: var(--line);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
 }
 
 .btn-ghost:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--line-strong);
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .btn-small {
@@ -387,7 +476,7 @@ a:hover {
   height: 44px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
   color: var(--muted);
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
@@ -400,7 +489,7 @@ a:hover {
 .icon-btn:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--line-strong);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .icon-btn:disabled {
@@ -438,8 +527,8 @@ a:hover {
   padding: 6px 8px 8px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(28, 35, 47, 0.82), rgba(18, 23, 32, 0.72));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 .player-half {
@@ -456,14 +545,14 @@ a:hover {
 }
 
 .player-white {
-  border-left: 1px solid rgba(168, 186, 210, 0.22);
+  border-left: 1px solid var(--line-strong);
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
 .player-half.is-to-move {
-  background: rgba(224, 185, 109, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(224, 185, 109, 0.22);
+  background: rgba(224, 185, 109, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(224, 185, 109, 0.3);
 }
 
 .player-identity {
@@ -488,6 +577,7 @@ a:hover {
 .mini-disc.white {
   background: radial-gradient(circle at 32% 28%, #ffffff, #dce3ed 58%, #b4bfcd);
   border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(30, 42, 58, 0.18);
 }
 
 .player-name {
@@ -501,8 +591,8 @@ a:hover {
   padding: 2px 7px;
   border-radius: 999px;
   white-space: nowrap;
-  background: rgba(224, 185, 109, 0.14);
-  color: var(--accent);
+  background: rgba(224, 185, 109, 0.16);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -569,7 +659,7 @@ a:hover {
 .board-files,
 .board-ranks {
   display: grid;
-  color: var(--muted-soft);
+  color: var(--board-label);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -728,7 +818,7 @@ a:hover {
   gap: 12px;
   border-radius: 11px;
   background: rgba(8, 13, 18, 0.76);
-  color: var(--text);
+  color: var(--board-ink);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -786,9 +876,9 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.006)),
+    linear-gradient(160deg, color-mix(in srgb, var(--text) 4%, transparent), transparent 60%),
     var(--panel);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  box-shadow: var(--card-shadow), inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
   backdrop-filter: blur(10px);
 }
 
@@ -822,11 +912,11 @@ a:hover {
 }
 
 .eval-big.is-black {
-  color: #f2f6fb;
+  color: var(--text);
 }
 
 .eval-big.is-white {
-  color: #b9c5d6;
+  color: var(--muted);
 }
 
 .eval-big.is-even {
@@ -848,7 +938,7 @@ a:hover {
   flex: 0 0 auto;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
@@ -865,10 +955,11 @@ a:hover {
   color: #1c2430;
   background: radial-gradient(circle at 34% 28%, #ffffff, #dce3ed 58%, #b4bfcd);
   border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(30, 42, 58, 0.16);
 }
 
 .eval-badge.is-even {
-  color: var(--accent);
+  color: var(--accent-text);
   background: rgba(224, 185, 109, 0.1);
   border-color: rgba(224, 185, 109, 0.4);
 }
@@ -894,7 +985,7 @@ a:hover {
 .progress-track {
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.075);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   overflow: hidden;
 }
 
@@ -979,12 +1070,13 @@ a:hover {
 }
 
 .legend-swatch.positive {
-  background: #e3eaf4;
+  background: var(--graph-black-fill);
+  border: 1px solid var(--graph-black-stroke);
 }
 
 .legend-swatch.negative {
-  background: #394456;
-  border: 1px solid #8593a8;
+  background: var(--graph-white-fill);
+  border: 1px solid var(--graph-white-stroke);
 }
 
 .graph-box {
@@ -992,8 +1084,8 @@ a:hover {
   height: 195px;
   border-radius: 10px;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.018), rgba(255, 255, 255, 0.018)),
-    rgba(5, 9, 14, 0.32);
+    linear-gradient(180deg, color-mix(in srgb, var(--text) 2%, transparent), transparent 60%),
+    var(--graph-bg);
   overflow: hidden;
 }
 
@@ -1012,8 +1104,8 @@ a:hover {
   padding: 6px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: rgba(11, 15, 21, 0.95);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  background: var(--popover-bg);
+  box-shadow: var(--card-shadow);
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
@@ -1023,7 +1115,7 @@ a:hover {
 }
 
 .graph-tooltip strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 650;
 }
 
@@ -1079,7 +1171,7 @@ a:hover {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(4, 8, 13, 0.34);
+  background: var(--field-bg);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -1099,7 +1191,7 @@ a:hover {
 
 .sequence-input:focus-visible,
 .setting select:focus-visible {
-  outline: 3px solid var(--accent-strong);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -1123,7 +1215,7 @@ a:hover {
 }
 
 .sequence-meta .warn {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .move-list {
@@ -1136,7 +1228,7 @@ a:hover {
   border-top: 1px solid var(--line);
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #3d4654 transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 .move-list:empty {
@@ -1152,7 +1244,7 @@ a:hover {
   padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.026);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1162,7 +1254,7 @@ a:hover {
 
 .move-chip:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .move-chip .move-no {
@@ -1176,22 +1268,22 @@ a:hover {
 }
 
 .move-chip.black-move .move-coord {
-  color: #f0f4fa;
+  color: var(--text);
 }
 
 .move-chip.white-move .move-coord {
-  color: #c8d3e2;
+  color: var(--muted);
 }
 
 .move-chip.is-current {
   border-color: rgba(224, 185, 109, 0.55);
-  background: rgba(224, 185, 109, 0.13);
-  color: var(--accent);
+  background: rgba(224, 185, 109, 0.16);
+  color: var(--accent-text);
 }
 
 .move-chip.is-current .move-coord,
 .move-chip.is-current .move-no {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* --------------------------------------------------------------- settings */
@@ -1296,8 +1388,8 @@ a:hover {
   padding: 10px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(16, 22, 30, 0.96);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  background: var(--toast-bg);
+  box-shadow: var(--card-shadow);
   color: var(--text);
   font-size: 13px;
   font-weight: 550;
@@ -1312,8 +1404,8 @@ a:hover {
 }
 
 .toast.is-error {
-  border-color: rgba(255, 128, 138, 0.45);
-  color: #ffd3d6;
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  color: var(--red);
 }
 
 /* ------------------------------------------------------------- animations */
@@ -1497,10 +1589,21 @@ a:hover {
     --muted-soft: #b8c3d2;
     --line: rgba(205, 218, 235, 0.36);
     --line-strong: rgba(215, 227, 242, 0.56);
+    --accent-text: #f0c97d;
   }
 
   .card {
     background: var(--panel-solid);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root {
+    --muted: #33414f;
+    --muted-soft: #3b4a59;
+    --line: rgba(20, 30, 42, 0.34);
+    --line-strong: rgba(20, 30, 42, 0.55);
+    --accent-text: #6a4a0d;
   }
 }
 

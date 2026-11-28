@@ -606,6 +606,35 @@ function renderStats() {
 
 /* ------------------------------------------------------------------ graph */
 
+// The graph is drawn on a canvas, so it cannot use CSS variables directly.
+// Read the theme tokens once per theme and re-render when the OS theme flips.
+const themeQuery = window.matchMedia('(prefers-color-scheme: light)');
+let graphPaletteCache = null;
+
+function graphPalette() {
+  if (graphPaletteCache) return graphPaletteCache;
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+  graphPaletteCache = {
+    gridStrong: read('--graph-grid-strong', 'rgba(190, 205, 225, 0.24)'),
+    gridSoft: read('--graph-grid-soft', 'rgba(190, 205, 225, 0.08)'),
+    labelStrong: read('--graph-label-strong', 'rgba(190, 205, 225, 0.62)'),
+    label: read('--graph-label', 'rgba(147, 160, 179, 0.5)'),
+    axis: read('--graph-axis', 'rgba(147, 160, 179, 0.45)'),
+    column: read('--graph-column', 'rgba(224, 185, 109, 0.075)'),
+    idle: read('--graph-idle', 'rgba(147, 160, 179, 0.22)'),
+    currentFill: read('--graph-current-fill', '#e0b96d'),
+    currentStroke: read('--graph-current-stroke', '#f3d596'),
+    blackFill: read('--graph-black-fill', '#dbe5f1'),
+    blackStroke: read('--graph-black-stroke', '#f4f8fd'),
+    whiteFill: read('--graph-white-fill', '#364052'),
+    whiteStroke: read('--graph-white-stroke', '#7f8da2'),
+    evenFill: read('--graph-even-fill', '#7f8da2'),
+    evenStroke: read('--graph-even-stroke', '#a8b5c7'),
+  };
+  return graphPaletteCache;
+}
+
 function renderGraph() {
   const canvas = els.graphCanvas;
   if (!canvas) return;
@@ -651,6 +680,7 @@ function renderGraph() {
       `${currentEval}${Number.isFinite(currentScore) ? ' for Black' : ''}`,
   );
 
+  const palette = graphPalette();
   ctx.font = '12px "JetBrains Mono", "SFMono-Regular", Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -660,13 +690,13 @@ function renderGraph() {
     const value = (i / 2) * maxY;
     const y = valueToY(value);
     ctx.beginPath();
-    ctx.strokeStyle = i === 0 ? 'rgba(190, 205, 225, 0.24)' : 'rgba(190, 205, 225, 0.08)';
+    ctx.strokeStyle = i === 0 ? palette.gridStrong : palette.gridSoft;
     ctx.lineWidth = 1;
     ctx.moveTo(left, y + 0.5);
     ctx.lineTo(left + width, y + 0.5);
     ctx.stroke();
 
-    ctx.fillStyle = i === 0 ? 'rgba(190, 205, 225, 0.62)' : 'rgba(147, 160, 179, 0.5)';
+    ctx.fillStyle = i === 0 ? palette.labelStrong : palette.label;
     const label = value > 0 ? `B+${value.toFixed(0)}` : value < 0 ? `W+${(-value).toFixed(0)}` : '0';
     ctx.fillText(label, left - 6, y);
   }
@@ -674,7 +704,7 @@ function renderGraph() {
   // Highlight the column under the current move.
   if (state.currentDepth >= 0 && state.currentDepth < slots) {
     const x = left + state.currentDepth * step;
-    ctx.fillStyle = 'rgba(224, 185, 109, 0.075)';
+    ctx.fillStyle = palette.column;
     ctx.fillRect(x, top, step, height);
   }
 
@@ -682,7 +712,7 @@ function renderGraph() {
   ctx.textBaseline = 'top';
   for (let depth = 0; depth <= state.maxDepth; depth += 10) {
     const x = left + (depth + 0.5) * step;
-    ctx.fillStyle = 'rgba(147, 160, 179, 0.45)';
+    ctx.fillStyle = palette.axis;
     ctx.fillText(String(depth), x, top + height + 5);
   }
 
@@ -693,7 +723,7 @@ function renderGraph() {
 
     if (!Number.isFinite(score)) {
       if (depth <= state.maxDepth) {
-        ctx.fillStyle = 'rgba(147, 160, 179, 0.22)';
+        ctx.fillStyle = palette.idle;
         ctx.fillRect(x, zeroY - 1, barWidth, 2);
       }
       continue;
@@ -706,17 +736,17 @@ function renderGraph() {
     let fill;
     let stroke;
     if (current) {
-      fill = '#e0b96d';
-      stroke = '#f3d596';
+      fill = palette.currentFill;
+      stroke = palette.currentStroke;
     } else if (score > 0.5) {
-      fill = '#dbe5f1';
-      stroke = '#f4f8fd';
+      fill = palette.blackFill;
+      stroke = palette.blackStroke;
     } else if (score < -0.5) {
-      fill = '#364052';
-      stroke = '#7f8da2';
+      fill = palette.whiteFill;
+      stroke = palette.whiteStroke;
     } else {
-      fill = '#7f8da2';
-      stroke = '#a8b5c7';
+      fill = palette.evenFill;
+      stroke = palette.evenStroke;
     }
 
     ctx.fillStyle = fill;
@@ -1475,6 +1505,11 @@ function bindEvents() {
     } else if (event.key === 'Escape') {
       stopAnalysis();
     }
+  });
+
+  themeQuery.addEventListener('change', () => {
+    graphPaletteCache = null;
+    renderGraph();
   });
 
   new ResizeObserver(() => renderGraph()).observe(els.graphCanvas.parentElement);
