@@ -23,7 +23,7 @@ just the part that answers “where did this game go wrong?”.
 - **Navigation** with the mouse, the move list, the arrow keys, Home/End, or the
   back/forward buttons in that card. Right-clicking the board goes back one move.
 - **Import** a move sequence (for example `e6f4c3c4…`), a board string with
-  `X`/`O`/`-`, or a game with spaces/newlines. “Load game” starts the analysis
+  `X`/`O`/`-`, or a game with spaces/newlines. “Load & analyze” starts the analysis
   immediately.
 - **Copy sequence** and **New game**.
 - **Responsive** layout: the board and sidebar stack on phones. On short
@@ -59,15 +59,21 @@ just the part that answers “where did this game go wrong?”.
 ## Run it locally
 
 The engine uses WebAssembly threads, which need a cross-origin-isolated page.
-`server.py` serves the files with the required `COOP`/`COEP` headers and gzips
-large assets on the fly:
+The included `serve.json` gives [`serve`](https://github.com/vercel/serve) the
+required `COOP`/`COEP` headers and lets it compress the engine bundle on the
+fly:
 
 ```bash
 cd othello-orishi
-python3 server.py
+npx serve . -l 8080 --no-port-switching
 ```
 
-Then open <http://localhost:8080/index.html>.
+Then open <http://localhost:8080/index.html>. Without `-l 8080`, `serve` uses
+port 3000.
+
+`serve.json` also serves `sensei_wasm_generated.data` as `text/plain` so
+`serve` compresses the 37 MB binary; the engine loads it as an `ArrayBuffer` and
+does not use the MIME type.
 
 No build step is required to run the app: `index.html`, `app.js`, `styles.css`,
 the rules helper and the prebuilt engine artifacts are all static files.
@@ -85,9 +91,9 @@ The Apache/nginx rules are the same ones described in the
 
 ## Using the analysis page
 
-1. Paste a game into **Game → Paste a game or a board**. A sequence such as
+1. Paste a game into the **Transcript** box. A sequence such as
    `e6f4c3c4d3d6…` works; so does a 64-character `X`/`O`/`-` board.
-2. Press **Load game**. Analysis starts from the last position and walks back.
+2. Press **Load & analyze**. Analysis starts from the last position and walks back.
 3. Watch the score graph fill in. **Stop** interrupts; **Analyze game** starts over.
 4. Click a bar in the graph, a move in the move list, or use `←` / `→` to review
    the game. The board shows all legal moves with their evaluations, the best one

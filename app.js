@@ -1489,7 +1489,7 @@ async function startEngine() {
     focusTranscriptSoon();
   } catch (error) {
     console.error('Engine initialization failed', error);
-    els.overlayText.textContent = 'The engine could not start. Serve this page with server.py so the WebAssembly module is allowed to use threads.';
+    els.overlayText.textContent = 'The engine could not start. Serve this page through a server that sets the COOP/COEP headers; the included serve.json does that for npx serve.';
     els.overlay.querySelector('.spinner')?.remove();
     setStatus('error', 'Engine failed');
     showToast('Engine failed to load. See the browser console for details.', { error: true });
