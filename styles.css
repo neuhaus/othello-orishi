@@ -1375,26 +1375,26 @@ a:hover {
   cursor: pointer;
 }
 
-/* ---------------------------------------------------------------- footer */
+/* ------------------------------------------------------- settings footer */
 
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 30px;
-  padding-top: 18px;
+.settings-footer {
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--muted-soft);
-  font-size: 12.5px;
-  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.footer-dot {
-  color: var(--line-strong);
+.settings-footer p {
+  margin: 0;
 }
 
-.footer-keys {
+.settings-footer p + p {
+  margin-top: 3px;
+}
+
+.settings-keys {
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
