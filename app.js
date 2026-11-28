@@ -46,10 +46,9 @@ function debugTime(label, extra) {
 const els = {
   board: $('board'),
   boardLive: $('board-live'),
-  overlay: $('board-overlay'),
-  overlayText: $('board-overlay-text'),
   engineStatus: $('engine-status'),
   engineStatusText: $('engine-status-text'),
+  engineStatusElapsed: $('engine-status-elapsed'),
   btnAnalyze: $('btn-analyze'),
   btnStop: $('btn-stop'),
   btnSettings: $('btn-settings'),
@@ -137,6 +136,15 @@ const state = {
   moveListKey: '',
   suppressRender: false,
   hasPosition: false,
+  startup: {
+    active: false,
+    startedAt: 0,
+    timer: null,
+    kind: 'loading',
+    pill: '',
+    showElapsed: true,
+    lastPill: '',
+  },
 };
 
 let squareEls = [];
@@ -1211,9 +1219,9 @@ function newGame() {
   state.evalStartedAt = performance.now();
   state.oneShot = true;
   state.oneShotStatus = 'ready';
+  setStartupPhase('analyzing', 'Evaluating opening…');
   debugTime('initial evaluation requested');
   state.api.evaluate();
-  setStatus('analyzing', 'Evaluating…');
 }
 
 function growSequenceInput() {
@@ -1275,9 +1283,90 @@ function copySequence() {
 
 /* ----------------------------------------------------------- engine glue */
 
+function renderStartupStatus() {
+  if (!state.startup.active) return;
+  const elapsed = Math.max(
+    0,
+    Math.floor((performance.now() - state.startup.startedAt) / 1000),
+  );
+  const suffix = elapsed >= 1 ? ` · ${elapsed}s` : '';
+  if (state.startup.pill !== state.startup.lastPill) {
+    state.startup.lastPill = state.startup.pill;
+    els.engineStatusText.textContent = state.startup.pill;
+  }
+  els.engineStatusElapsed.textContent =
+    state.startup.showElapsed && elapsed >= 1 ? suffix : '';
+}
+
+function setStartupPhase(kind, pill, { showElapsed = true } = {}) {
+  if (!state.startup.active) {
+    state.startup.active = true;
+    state.startup.startedAt = performance.now();
+  }
+  state.startup.kind = kind;
+  state.startup.pill = pill;
+  state.startup.showElapsed = showElapsed;
+  els.engineStatus.className = `status-pill is-${kind}`;
+  if (!state.startup.timer) {
+    state.startup.timer = setInterval(renderStartupStatus, 500);
+  }
+  renderStartupStatus();
+}
+
+function beginStartup() {
+  clearInterval(state.startup.timer);
+  state.startup.timer = null;
+  state.startup.active = false;
+  state.startup.lastPill = '';
+  state.startup.startedAt = performance.now();
+  setStartupPhase('loading', 'Loading engine…');
+}
+
+function endStartup() {
+  if (!state.startup.active) return;
+  state.startup.active = false;
+  clearInterval(state.startup.timer);
+  state.startup.timer = null;
+  state.startup.lastPill = '';
+  els.engineStatusElapsed.textContent = '';
+}
+
+function handleEngineStatus(message) {
+  const text = String(message ?? '').trim();
+  if (!text) return;
+  if (/^Downloading data/i.test(text)) {
+    const match = text.match(/\((\d+)\/(\d+)\)/);
+    let pill = 'Downloading engine…';
+    let showElapsed = true;
+    if (match) {
+      const loaded = Number(match[1]);
+      const total = Number(match[2]);
+      if (Number.isFinite(total) && total > 0 && loaded <= total * 1.05) {
+        const pct = Math.min(100, Math.max(0, (loaded / total) * 100));
+        if (pct >= 99.5) {
+          setStartupPhase('loading', 'Starting engine…');
+          return;
+        }
+        const step = Math.min(100, Math.floor(pct / 10) * 10);
+        pill = step > 0 ? `Downloading ${step}%` : 'Downloading engine…';
+        showElapsed = false;
+      }
+    }
+    setStartupPhase('loading', pill, { showElapsed });
+    return;
+  }
+  if (text === 'Running...') {
+    setStartupPhase('loading', 'Starting engine…');
+    return;
+  }
+  setStartupPhase('loading', text);
+}
+
 function setStatus(kind, text) {
+  endStartup();
   els.engineStatus.className = `status-pill is-${kind}`;
   els.engineStatusText.textContent = text;
+  els.engineStatusElapsed.textContent = '';
 }
 
 function showToast(message, { error = false } = {}) {
@@ -1459,6 +1548,7 @@ async function startEngine() {
 
     await state.api.init(onSetBoard, onUpdateAnnotations, undefined, {
       autoStart: false,
+      onStatus: handleEngineStatus,
     });
     debugTime('mainInit returned');
     if (DEBUG) {
@@ -1476,8 +1566,7 @@ async function startEngine() {
     }
     state.ready = true;
     applyParams();
-    els.overlay.hidden = true;
-    setStatus('ready', 'Ready');
+    endStartup();
     updateNavigation();
     if (state.pendingGame) {
       const pending = state.pendingGame;
@@ -1489,10 +1578,11 @@ async function startEngine() {
     focusTranscriptSoon();
   } catch (error) {
     console.error('Engine initialization failed', error);
-    els.overlayText.textContent = 'The engine could not start. Serve this page through a server that sets the COOP/COEP headers; the included serve.json does that for npx serve.';
-    els.overlay.querySelector('.spinner')?.remove();
     setStatus('error', 'Engine failed');
-    showToast('Engine failed to load. See the browser console for details.', { error: true });
+    showToast(
+      'Engine failed to load. Serve with the included serve.json (npx serve) so the COOP/COEP headers allow WebAssembly threads.',
+      { error: true },
+    );
   }
 }
 
@@ -1656,7 +1746,7 @@ function boot() {
   bindEvents();
   updatePositionLabel();
   updateNavigation();
-  setStatus('loading', 'Loading engine…');
+  beginStartup();
   startEngine();
 }
 

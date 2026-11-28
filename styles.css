@@ -838,39 +838,6 @@ a:hover {
   box-shadow: 0 0 5px rgba(0, 0, 0, 0.4);
 }
 
-.board-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-radius: 11px;
-  background: rgba(8, 13, 18, 0.76);
-  color: var(--board-ink);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  backdrop-filter: blur(3px);
-  text-align: center;
-  padding: 20px;
-}
-
-.board-overlay[hidden] {
-  display: none;
-}
-
-.spinner {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.16);
-  border-top-color: var(--accent);
-  animation: spin 0.85s linear infinite;
-}
-
 /* ---------------------------------------------------------- move controls */
 
 .nav-group {
@@ -1428,10 +1395,6 @@ a:hover {
 
 /* ------------------------------------------------------------- animations */
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
@@ -1498,6 +1461,12 @@ a:hover {
   /* The board group label and live region already announce whose turn it is;
      the chip would crowd the navigation buttons into the disk count. */
   .turn-chip {
+    display: none;
+  }
+
+  /* The circle duplicates the big evaluation and squeezes the status pill out
+     of the card when the pill carries a longer startup phase. */
+  .eval-badge {
     display: none;
   }
 }

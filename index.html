@@ -141,10 +141,6 @@
           <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
           <div class="board-wrap">
             <div id="board" class="board" role="group" aria-label="Othello board" aria-describedby="board-help"></div>
-            <div id="board-overlay" class="board-overlay" hidden>
-              <span class="spinner" aria-hidden="true"></span>
-              <span id="board-overlay-text">Loading engine…</span>
-            </div>
           </div>
           <p id="board-help" class="visually-hidden">Only legal moves can be focused. Use the left and right arrow keys to move through the game, Home and End for the first and last position, A to analyze, and Escape to stop.</p>
           <p id="board-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
@@ -165,7 +161,7 @@
                 <h2 class="eyebrow">Evaluation</h2>
                 <span id="engine-status" class="status-pill is-loading" role="status" aria-live="polite" aria-atomic="true">
                   <span class="status-dot" aria-hidden="true"></span>
-                  <span id="engine-status-text">Loading engine…</span>
+                  <span id="engine-status-text">Loading engine…</span><span id="engine-status-elapsed" aria-hidden="true"></span>
                 </span>
               </div>
               <div class="eval-big" id="eval-big">—</div>

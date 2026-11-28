@@ -72,17 +72,38 @@ export class SenseiAPI {
    * newGame()/evaluate(): callers that immediately load their own position
    * (like the XOT trainer) would otherwise briefly show, and evaluate, the
    * standard starting board.
+   *
+   * `onStatus` receives the engine's download messages (with byte counts) and
+   * the app's phase messages, so the page can show real startup progress.
    */
-  async init(onSetBoard, onUpdateAnnotations, onUpdateTimers, {autoStart = true} = {}) {
+  async init(
+    onSetBoard,
+    onUpdateAnnotations,
+    onUpdateTimers,
+    { autoStart = true, onStatus = null } = {},
+  ) {
     // The factory returns the module instance directly when using EXPORT_ES6
     const loadedAt = performance.now();
-    this._engine = await sensei_wasm_generated();
+    this._engine = await sensei_wasm_generated(
+      onStatus ? { setStatus: onStatus } : {},
+    );
     if (debug) {
       console.info(
         `[orishi] wasm runtime and worker pool ready: ${Math.round(performance.now() - loadedAt)} ms`,
       );
     }
 
+    onStatus?.('Preparing engine…');
+    // mainInit is synchronous and can take a while on a cold start; yield one
+    // frame so the phase above is actually painted before it blocks.
+    await new Promise((resolve) => {
+      if (typeof requestAnimationFrame !== 'function') return resolve();
+      const timer = setTimeout(resolve, 50);
+      requestAnimationFrame(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
     const initAt = performance.now();
     this._enginePtr = this._engine.mainInit(
       "assets/pattern_evaluator.dat",
