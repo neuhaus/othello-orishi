@@ -57,10 +57,10 @@ const els = {
   sequenceMeta: $('sequence-meta'),
   moveList: $('move-list'),
   evalBig: $('eval-big'),
-  evalSub: $('eval-sub'),
   evalBadge: $('eval-badge'),
   bestMove: $('best-move'),
   toMove: $('to-move'),
+  factMove: $('fact-move'),
   empties: $('empties'),
   blackCount: $('black-count'),
   whiteCount: $('white-count'),
@@ -122,6 +122,9 @@ const state = {
   evalTimer: null,
   oneShot: false,
   oneShotStatus: 'done',
+  evalSignature: '',
+  evalStable: 0,
+  evalStartedAt: 0,
   moveListKey: '',
   suppressRender: false,
   hasPosition: false,
@@ -524,15 +527,6 @@ function renderEvaluation() {
   els.evalBadge.textContent = formatted.badge;
   els.evalBadge.className = `eval-badge ${formatted.cls}`;
 
-  if (isGameOver()) {
-    els.evalSub.textContent = `Game over · ${scoreLine()}`;
-  } else if (current?.valid) {
-    const suffix = state.mode === 'analyzing' ? ' · analyzing' : '';
-    els.evalSub.textContent = `Move ${state.currentDepth} · ${current.black_turn ? 'Black' : 'White'} to move${suffix}`;
-  } else {
-    els.evalSub.textContent = state.ready ? 'Not analyzed yet' : 'Waiting for the engine';
-  }
-
   const best = bestMove();
   els.bestMove.textContent = isGameOver() ? 'Game over' : best ? `${squareName(best.move)} (${formatEval(best.value)})` : '—';
 }
@@ -892,6 +886,9 @@ function goToDepth(depth, { oneShot = false, oneShotStatus = 'done' } = {}) {
   if (!Number.isFinite(target)) return;
   stopEngine();
   state.mode = 'evaluating';
+  state.evalSignature = '';
+  state.evalStable = 0;
+  state.evalStartedAt = performance.now();
   state.oneShot = oneShot;
   state.oneShotStatus = oneShotStatus;
   state.current = null;
@@ -905,8 +902,9 @@ function goToDepth(depth, { oneShot = false, oneShotStatus = 'done' } = {}) {
 }
 
 function updatePositionLabel() {
-  // The move number, turn and legal-move count live in the board group label
-  // and the live region; there is no separate position readout on screen.
+  // The position readout lives in the evaluation card's facts row; the board
+  // group label and live region cover screen readers.
+  if (els.factMove) els.factMove.textContent = String(state.currentDepth);
   updateBoardAria();
   announcePosition();
 }
@@ -925,6 +923,15 @@ function updateNavigation() {
   els.btnCopy.disabled = !ready || (!state.fullSequence && !state.sequence);
   els.btnNew.disabled = !ready;
   els.btnExample.disabled = !ready;
+}
+
+function evaluationSignature() {
+  // What the board shows, at display precision: used to notice that the
+  // continuous evaluation has settled so the "Evaluating…" chip can stop.
+  return (state.children || [])
+    .filter((child) => child && Number.isFinite(child.eval))
+    .map((child) => child.eval.toFixed(2))
+    .join('|');
 }
 
 function scheduleEvaluate() {
@@ -1136,6 +1143,9 @@ function loadGame(text, { autoAnalyze = false, fromExample = false } = {}) {
     analyzeGame();
   } else {
     state.mode = 'evaluating';
+    state.evalSignature = '';
+    state.evalStable = 0;
+    state.evalStartedAt = performance.now();
     state.api.evaluate();
     setStatus('analyzing', 'Evaluating…');
   }
@@ -1162,6 +1172,9 @@ function newGame() {
   state.suppressRender = false;
   refreshAnnotations();
   state.mode = 'evaluating';
+  state.evalSignature = '';
+  state.evalStable = 0;
+  state.evalStartedAt = performance.now();
   state.oneShot = true;
   state.oneShotStatus = 'ready';
   state.api.evaluate();
@@ -1248,8 +1261,26 @@ function handleSquareClick(index) {
     showToast('That move cannot be played from this position.', { error: true });
     return;
   }
+
+  // The engine's annotation line does not include moves clicked on the board,
+  // so rebuild the game from its updated sequence. That keeps the move list,
+  // the graph and the back/forward buttons in sync with what was played.
+  let sequence = '';
+  try {
+    sequence = state.api.getSequence() || '';
+  } catch (error) {
+    console.error('Could not read the played sequence', error);
+  }
+  if (sequence) {
+    loadGame(sequence, { autoAnalyze: false });
+    return;
+  }
+
   state.currentDepth += 1;
   state.mode = 'evaluating';
+  state.evalSignature = '';
+  state.evalStable = 0;
+  state.evalStartedAt = performance.now();
   state.api.evaluate();
   setStatus('analyzing', 'Evaluating…');
 }
@@ -1321,6 +1352,23 @@ function onUpdateAnnotations(threadId, finished, move) {
       return;
     }
     if (!finished && state.continuous) {
+      const signature = evaluationSignature();
+      if (signature && signature === state.evalSignature) {
+        state.evalStable += 1;
+      } else {
+        state.evalSignature = signature;
+        state.evalStable = 0;
+      }
+      const budget = Math.min(6000, Math.max(1500, state.analysisTime * 2000));
+      const elapsed = performance.now() - state.evalStartedAt;
+      if (state.evalStable >= 1 || elapsed > budget) {
+        // The displayed scores stopped moving (or the spot has been searched
+        // long enough): stop refining and clear the "Evaluating…" indicator.
+        state.mode = 'idle';
+        setStatus('ready', 'Ready');
+        updateNavigation();
+        return;
+      }
       scheduleEvaluate();
     } else if (finished) {
       state.mode = 'idle';

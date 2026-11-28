@@ -601,8 +601,8 @@ a:hover {
 }
 
 .mini-disc.black {
-  background: radial-gradient(circle at 32% 28%, #4b5667, #111721 62%, #03060a);
-  border: 1px solid rgba(210, 224, 242, 0.4);
+  background: radial-gradient(circle at 32% 28%, #4b5667, #1b2430 62%, #2c3646);
+  border: 1px solid rgba(226, 236, 248, 0.55);
 }
 
 .mini-disc.white {
@@ -780,8 +780,8 @@ a:hover {
 
 .disk.black {
   transform: scale(1);
-  background: radial-gradient(circle at 32% 27%, #5a6678 0%, #232b38 38%, #0a0e15 75%, #020408 100%);
-  border: 1px solid rgba(210, 224, 242, 0.34);
+  background: radial-gradient(circle at 32% 27%, #5a6678 0%, #232b38 38%, #101720 72%, #2f3b50 100%);
+  border: 1px solid rgba(226, 236, 248, 0.55);
 }
 
 .disk.white {
@@ -954,12 +954,6 @@ a:hover {
   color: var(--muted);
 }
 
-.eval-sub {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .eval-badge {
   display: flex;
   align-items: center;
@@ -1030,7 +1024,7 @@ a:hover {
 
 .eval-facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin: 16px 0 0;
   padding-top: 14px;
@@ -1629,7 +1623,9 @@ a:hover {
   }
 
   .eval-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    row-gap: 10px;
   }
 
   .graph-box {
