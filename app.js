@@ -302,6 +302,20 @@ function announcePosition() {
 
 /* ------------------------------------------------------------ annotations */
 
+function boardCells() {
+  const cells = new Uint8Array(64);
+  const board = state.board;
+  if (!board) return cells;
+  const blackBits = board.blackTurn ? board.player : board.opponent;
+  const whiteBits = board.blackTurn ? board.opponent : board.player;
+  for (let index = 0; index < 64; index++) {
+    const bit = 1n << BigInt(index);
+    if ((blackBits & bit) !== 0n) cells[index] = BLACK;
+    else if ((whiteBits & bit) !== 0n) cells[index] = WHITE;
+  }
+  return cells;
+}
+
 function paintAnnotations() {
   const evaluations = new Map();
   for (const child of state.children) {
@@ -318,6 +332,11 @@ function paintAnnotations() {
   // evaluations there makes the numbers flicker, so keep the board clean until
   // the analysis stops or the reader navigates.
   const analyzing = state.mode === 'analyzing';
+  // The board is playable as soon as the position is known: the local rules
+  // decide which squares are legal, so the first evaluation does not hold up
+  // the reader. Evaluations only add the numbers and the best-move ring.
+  const color = state.board?.blackTurn ? BLACK : WHITE;
+  const legal = new Set(legalMoves(boardCells(), color));
 
   for (let index = 0; index < 64; index++) {
     const square = squareEls[index];
@@ -328,22 +347,26 @@ function paintAnnotations() {
     square.classList.remove('playable', 'best', 'no-eval');
     evalLabel.textContent = '';
 
-    if (value === undefined) {
+    if (!legal.has(index)) {
       square.disabled = true;
       delete square.dataset.eval;
     } else {
       square.classList.add('playable');
       square.disabled = false;
-      square.dataset.eval = String(value);
-      if (analyzing) {
-        // No numbers (or best-move ring) while the engine is running.
-      } else if (state.showEvals) {
-        evalLabel.textContent = formatBoardEval(value);
+      if (value !== undefined) {
+        square.dataset.eval = String(value);
+        if (analyzing) {
+          // No numbers (or best-move ring) while the engine is running.
+        } else if (state.showEvals) {
+          evalLabel.textContent = formatBoardEval(value);
+        } else {
+          square.classList.add('no-eval');
+        }
+        if (!analyzing && best !== null && Math.abs(value - best) < 1e-5) {
+          square.classList.add('best');
+        }
       } else {
-        square.classList.add('no-eval');
-      }
-      if (!analyzing && best !== null && Math.abs(value - best) < 1e-5) {
-        square.classList.add('best');
+        delete square.dataset.eval;
       }
     }
     updateSquareAria(
