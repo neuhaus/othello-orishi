@@ -15,6 +15,10 @@
  */
 import sensei_wasm_generated from './sensei_wasm_generated.js';
 
+const debug =
+  typeof location !== 'undefined' &&
+  new URLSearchParams(location.search).has('debug');
+
 export class SenseiAPI {
   constructor() {
     this._engine = null;
@@ -71,8 +75,15 @@ export class SenseiAPI {
    */
   async init(onSetBoard, onUpdateAnnotations, onUpdateTimers, {autoStart = true} = {}) {
     // The factory returns the module instance directly when using EXPORT_ES6
+    const loadedAt = performance.now();
     this._engine = await sensei_wasm_generated();
+    if (debug) {
+      console.info(
+        `[orishi] wasm runtime and worker pool ready: ${Math.round(performance.now() - loadedAt)} ms`,
+      );
+    }
 
+    const initAt = performance.now();
     this._enginePtr = this._engine.mainInit(
       "assets/pattern_evaluator.dat",
       "assets/book",
@@ -80,6 +91,9 @@ export class SenseiAPI {
       "",
       "assets/xot"
     );
+    if (debug) {
+      console.info(`[orishi] mainInit: ${Math.round(performance.now() - initAt)} ms`);
+    }
 
     this.params.sensei_action = this._engine.SenseiAction.Evaluates;
 

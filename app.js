@@ -34,6 +34,15 @@ const compactFormatter = new Intl.NumberFormat('en-US', {
 
 const $ = (id) => document.getElementById(id);
 
+// Add ?debug=1 to log where engine startup time goes.
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
+const bootAt = performance.now();
+const debugSeen = new Set();
+function debugTime(label, extra) {
+  if (!DEBUG) return;
+  console.info(`[orishi] ${label}: ${Math.round(performance.now() - bootAt)} ms`, extra ?? '');
+}
+
 const els = {
   board: $('board'),
   boardLive: $('board-live'),
@@ -1202,6 +1211,7 @@ function newGame() {
   state.evalStartedAt = performance.now();
   state.oneShot = true;
   state.oneShotStatus = 'ready';
+  debugTime('initial evaluation requested');
   state.api.evaluate();
   setStatus('analyzing', 'Evaluating…');
 }
@@ -1349,6 +1359,10 @@ function onSetBoard(data) {
 
 function onUpdateAnnotations(threadId, finished, move) {
   state.threadId = threadId;
+  if (DEBUG && !debugSeen.has('firstAnnotation')) {
+    debugSeen.add('firstAnnotation');
+    debugTime('first annotation callback', { finished, move });
+  }
 
   if (move !== NO_MOVE && move !== undefined && move !== null) {
     try {
@@ -1381,6 +1395,7 @@ function onUpdateAnnotations(threadId, finished, move) {
     if (state.oneShot) {
       state.oneShot = false;
       state.mode = 'idle';
+      debugTime('initial evaluation finished');
       setStatus(
         state.oneShotStatus === 'ready' ? 'ready' : 'done',
         state.oneShotStatus === 'ready' ? 'Ready' : 'Analysis complete',
@@ -1427,7 +1442,12 @@ function safeIsAnalyzing() {
 
 async function startEngine() {
   try {
+    debugTime('engine import started', {
+      hardwareConcurrency: navigator.hardwareConcurrency,
+      crossOriginIsolated,
+    });
     const { SenseiAPI } = await import('./sensei_api.js');
+    debugTime('engine module loaded');
     state.api = new SenseiAPI();
 
     // The WASM callbacks are dispatched by name on `window` (see
@@ -1440,6 +1460,20 @@ async function startEngine() {
     await state.api.init(onSetBoard, onUpdateAnnotations, undefined, {
       autoStart: false,
     });
+    debugTime('mainInit returned');
+    if (DEBUG) {
+      debugTime(
+        'engine resources',
+        performance
+          .getEntriesByType('resource')
+          .filter((entry) => /sensei_wasm_generated\.(data|wasm|js)/.test(entry.name))
+          .map((entry) => ({
+            file: entry.name.split('/').pop(),
+            ms: Math.round(entry.duration),
+            mb: Number((entry.decodedBodySize / 1e6).toFixed(1)),
+          })),
+      );
+    }
     state.ready = true;
     applyParams();
     els.overlay.hidden = true;
