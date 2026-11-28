@@ -819,12 +819,14 @@ function renderMoveList() {
 }
 
 function updateSequenceMeta() {
+  els.sequenceMeta.hidden = false;
   const loaded = state.fullSequence;
   const total = state.line.length;
   const analyzed = state.line.filter((node) => node?.valid).length;
   if (!loaded && !state.sequence) {
     if (!state.hasPosition) {
-      els.sequenceMeta.textContent = 'Paste a transcript to start analysis.';
+      els.sequenceMeta.textContent = '';
+      els.sequenceMeta.hidden = true;
       return;
     }
     const parts = [
