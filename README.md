@@ -84,6 +84,46 @@ the rules helper and the prebuilt engine artifacts are all static files.
 isolation headers on hosts where you cannot set them yourself (for example
 Codeberg Pages). The page loads the engine through it.
 
+`serve.json` is only read by `npx serve`. Other servers need the headers and
+MIME types themselves. For nginx serving the app under `/othello-orishi/`:
+
+```nginx
+location /othello-orishi/ {
+    root /var/www;
+    try_files $uri $uri/ =404;
+
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cross-Origin-Embedder-Policy require-corp always;
+
+    types {
+        application/wasm wasm;
+        application/octet-stream data;
+    }
+
+    gzip on;
+    gzip_types application/wasm application/octet-stream
+               text/javascript text/css text/html application/json image/svg+xml;
+}
+```
+
+For Apache:
+
+```apache
+<Directory /var/www/othello-orishi>
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Embedder-Policy "require-corp"
+    AddType application/wasm .wasm
+    AddType application/octet-stream .data
+    AddOutputFilterByType DEFLATE application/octet-stream application/wasm \
+        text/javascript text/css text/html
+</Directory>
+```
+
+The `.data` file must be served as a binary type and should be compressed; it is
+37 MB raw. If you deploy precompressed `.gz`/`.br` files, regenerate or remove
+them after copying new engine artifacts — a stale compressed engine file is
+served in preference to the new one and prevents the engine from starting.
+
 For a server that would otherwise compress the 37 MB data package on every
 request, `tools/precompress.sh` writes `.br` and `.gz` files next to the assets.
 The Apache/nginx rules are the same ones described in the
