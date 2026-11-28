@@ -1122,6 +1122,7 @@ function loadGame(text, { autoAnalyze = false, fromExample = false } = {}) {
   } else {
     els.sequenceInput.value = input;
   }
+  growSequenceInput();
 
   try {
     state.sequence = state.api.getSequence() || checked.sequence;
@@ -1167,6 +1168,7 @@ function newGame() {
   state.hasPosition = false;
   announcedPosition = '';
   els.sequenceInput.value = '';
+  growSequenceInput();
   state.suppressRender = true;
   state.api.newGame();
   state.suppressRender = false;
@@ -1179,6 +1181,17 @@ function newGame() {
   state.oneShotStatus = 'ready';
   state.api.evaluate();
   setStatus('analyzing', 'Evaluating…');
+}
+
+function growSequenceInput() {
+  const input = els.sequenceInput;
+  if (!input) return;
+  input.style.height = 'auto';
+  const max = 150;
+  const border = input.offsetHeight - input.clientHeight;
+  const wanted = input.scrollHeight + border;
+  input.style.height = `${Math.min(wanted, max + border)}px`;
+  input.style.overflowY = wanted > max + border ? 'auto' : 'hidden';
 }
 
 function focusTranscriptSoon() {
@@ -1207,6 +1220,7 @@ function handlePaste(event) {
 
   event.preventDefault();
   els.sequenceInput.value = text;
+  growSequenceInput();
   loadGame(text, { autoAnalyze: true });
 }
 
@@ -1483,6 +1497,8 @@ function bindEvents() {
   window.addEventListener('resize', repositionSettings);
   window.addEventListener('scroll', repositionSettings, { passive: true });
 
+  els.sequenceInput.addEventListener('input', growSequenceInput);
+
   els.sequenceInput.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();
@@ -1570,6 +1586,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     renderGraph();
     paintAnnotations();
+    growSequenceInput();
   });
 }
 
@@ -1577,6 +1594,7 @@ function bindEvents() {
 
 function boot() {
   createBoard();
+  growSequenceInput();
   paintInitialBoard();
   bindEvents();
   updatePositionLabel();

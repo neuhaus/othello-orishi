@@ -32,7 +32,7 @@
         </a>
 
         <div class="topbar-controls">
-          <button id="btn-analyze" class="btn btn-primary" type="button" aria-keyshortcuts="A" disabled>
+          <button id="btn-analyze" class="btn btn-ghost" type="button" title="Analyze the game (A)" aria-keyshortcuts="A" disabled>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span>Analyze</span>
           </button>
@@ -244,7 +244,7 @@
           </div>
           <p class="paste-hint" id="paste-hint">Paste a transcript anywhere — analysis starts automatically.</p>
           <label class="visually-hidden" for="sequence-input">Game sequence or board position</label>
-          <textarea id="sequence-input" class="sequence-input" spellcheck="false" rows="3"
+          <textarea id="sequence-input" class="sequence-input" spellcheck="false" rows="2"
                     aria-describedby="sequence-help paste-hint"
                     placeholder="Paste a game transcript (e.g. c4c5c6c3…) or a 64-square board"></textarea>
           <p id="sequence-help" class="visually-hidden">Paste move pairs such as c4 c5 c6, or a 64-character board using X for Black, O for White and dash for empty.</p>

@@ -602,7 +602,7 @@ a:hover {
 
 .mini-disc.black {
   background: radial-gradient(circle at 32% 28%, #4b5667, #1b2430 62%, #2c3646);
-  border: 1px solid rgba(226, 236, 248, 0.55);
+  border: 1px solid transparent;
 }
 
 .mini-disc.white {
@@ -781,7 +781,7 @@ a:hover {
 .disk.black {
   transform: scale(1);
   background: radial-gradient(circle at 32% 27%, #5a6678 0%, #232b38 38%, #101720 72%, #2f3b50 100%);
-  border: 1px solid rgba(226, 236, 248, 0.55);
+  border: 1px solid transparent;
 }
 
 .disk.white {
@@ -1190,7 +1190,7 @@ a:hover {
 
 .sequence-input {
   width: 100%;
-  min-height: 70px;
+  min-height: 52px;
   max-height: 150px;
   resize: vertical;
   padding: 10px 12px;
