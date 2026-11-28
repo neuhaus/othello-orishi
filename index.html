@@ -8,36 +8,37 @@
   <meta name="description" content="Othello Orishi - a web version of the Othello Sensei analysis mode. Paste a game, analyze every move, and see the score graph and player errors.">
   <title>Othello Orishi — Sensei analysis for the web</title>
   <script src="coi-serviceworker.js"></script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311151c'/%3E%3Ccircle cx='24' cy='32' r='12' fill='%23f5f7fa'/%3E%3Ccircle cx='40' cy='32' r='12' fill='%230b0d11' stroke='%238fa0b8' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23141a23%22%2F%3E%3Cg%20transform%3D%22translate%280.3%200.3%29%20scale%281.32%29%22%3E%3Cg%20stroke%3D%22%23e0b96d%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M9%209v30M39%209v30M9%209h30M9%2039h30%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%239fb0c6%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M15%2012v24M21%2012v24M27%2012v24M33%2012v24%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2218.4%22%20cy%3D%2224%22%20r%3D%226.3%22%20fill%3D%22%23f5f8fc%22%20stroke%3D%22%236c7a8d%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2229.6%22%20cy%3D%2224%22%20r%3D%226.3%22%20fill%3D%22%2318202c%22%20stroke%3D%22%23d7e2ef%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip-link" href="#analysis">Skip to analysis</a>
   <div id="app" class="app">
     <header class="topbar">
-      <div class="brand" aria-label="Othello Orishi">
-        <span class="brand-mark" aria-hidden="true">
-          <span class="brand-disc light"></span>
-          <span class="brand-disc dark"></span>
-        </span>
-        <span class="brand-copy">
-          <h1 class="brand-name">Othello <em>Orishi</em></h1>
-        </span>
-      </div>
-
-      <div class="topbar-actions">
-        <span id="engine-status" class="status-pill is-loading" role="status" aria-live="polite" aria-atomic="true">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="engine-status-text">Loading engine…</span>
-        </span>
+      <div class="topbar-controls">
         <button id="btn-analyze" class="btn btn-primary" type="button" aria-keyshortcuts="A" disabled>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span>Analyze game</span>
+          <span>Analyze</span>
         </button>
-        <button id="btn-stop" class="btn btn-ghost" type="button" aria-keyshortcuts="Escape" disabled>
+        <button id="btn-stop" class="btn btn-ghost btn-icon" type="button" aria-label="Stop analysis" title="Stop (Esc)" aria-keyshortcuts="Escape" disabled>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
-          <span>Stop</span>
         </button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="brand" aria-label="Othello Orishi">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="brand-loom" viewBox="0 0 48 48" focusable="false">
+              <g stroke="#e0b96d" stroke-width="3.2" stroke-linecap="round"><path d="M9 9v30M39 9v30M9 9h30M9 39h30"/></g>
+              <g stroke="#9fb0c6" stroke-width="1.7" stroke-linecap="round"><path d="M15 12v24M21 12v24M27 12v24M33 12v24"/></g>
+              <circle cx="18.4" cy="24" r="6.3" fill="#f5f8fc" stroke="#6c7a8d" stroke-width="1.5"/>
+              <circle cx="29.6" cy="24" r="6.3" fill="#18202c" stroke="#d7e2ef" stroke-width="1.6"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <h1 class="brand-name">Othello <em>Orishi</em></h1>
+          </span>
+        </div>
         <button id="btn-settings" class="icon-btn topbar-icon" type="button"
                 popovertarget="settings-menu" aria-expanded="false"
                 aria-controls="settings-menu" aria-label="Analysis options" title="Analysis options">
@@ -152,7 +153,13 @@
         <section class="card eval-card">
           <div class="eval-top">
             <div>
-              <h2 class="eyebrow">Evaluation</h2>
+              <div class="eval-heading">
+                <h2 class="eyebrow">Evaluation</h2>
+                <span id="engine-status" class="status-pill is-loading" role="status" aria-live="polite" aria-atomic="true">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span id="engine-status-text">Loading engine…</span>
+                </span>
+              </div>
               <div class="eval-big" id="eval-big">—</div>
               <div class="eval-sub" id="eval-sub">Waiting for the engine</div>
             </div>

@@ -285,37 +285,22 @@ a:hover {
 }
 
 .brand-mark {
-  position: relative;
+  display: grid;
+  place-items: center;
   width: 46px;
   height: 46px;
   flex: 0 0 auto;
   border-radius: 14px;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--text) 10%, transparent), transparent 70%),
-    var(--panel-raised);
-  border: 1px solid var(--line-strong);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-    0 8px 20px rgba(15, 23, 35, 0.14);
+  background: linear-gradient(160deg, #232c3c, #121822);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 20px rgba(15, 23, 35, 0.18);
 }
 
-.brand-disc {
-  position: absolute;
-  top: 9px;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-}
-
-.brand-disc.light {
-  left: 7px;
-  background: radial-gradient(circle at 33% 28%, #ffffff, #d6deea 58%, #aeb9c9);
-  box-shadow: inset 0 0 0 1px rgba(30, 42, 58, 0.14);
-}
-
-.brand-disc.dark {
-  right: 7px;
-  background: radial-gradient(circle at 33% 28%, #4a5668, #111722 62%, #03060b);
-  border: 1.5px solid rgba(210, 224, 244, 0.5);
+.brand-loom {
+  width: 96%;
+  height: 96%;
+  display: block;
 }
 
 .brand-copy {
@@ -337,24 +322,54 @@ a:hover {
   font-style: normal;
 }
 
-.topbar-actions {
+.topbar-controls {
   display: flex;
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
-/* Sits at the far right of the action row, including when it wraps. */
+/* Brand and settings sit above the sidebar. */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .topbar-icon {
-  margin-left: auto;
   color: var(--text);
+}
+
+/* Square, icon-only button (Stop). */
+.btn-icon {
+  width: 44px;
+  padding: 0;
+}
+
+.btn-icon:disabled {
+  opacity: 0.5;
 }
 
 .topbar-icon[aria-expanded="true"] {
   color: var(--accent-text);
   border-color: rgba(224, 185, 109, 0.5);
   background: rgba(224, 185, 109, 0.12);
+}
+
+.eval-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.eval-heading .status-pill {
+  min-height: 26px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 12px;
 }
 
 .status-pill {
@@ -1497,35 +1512,22 @@ a:hover {
     margin-bottom: 16px;
   }
 
-  .topbar-actions {
+  .topbar-right {
+    order: -1;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .topbar-controls {
     width: 100%;
     justify-content: flex-start;
-  }
-
-  .status-pill {
-    order: 3;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-
-  /* Keep the burger beside the status pill on the action row. */
-  .topbar-icon {
-    order: 4;
   }
 
   .brand-mark {
     width: 40px;
     height: 40px;
+    border-radius: 12px;
   }
-
-  .brand-disc {
-    top: 8px;
-    width: 22px;
-    height: 22px;
-  }
-
-  .brand-disc.light { left: 6px; }
-  .brand-disc.dark { right: 6px; }
 
   .brand-name { font-size: 18px; }
 
