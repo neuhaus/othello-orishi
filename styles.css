@@ -512,7 +512,10 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Keep the full board, its score card and the controls on screen without
+     scrolling: the column never grows taller than the viewport. */
   max-width: 640px;
+  max-width: clamp(320px, calc(100dvh - var(--board-chrome, 250px)), 640px);
   width: 100%;
   justify-self: center;
 }
@@ -1435,6 +1438,30 @@ a:hover {
     max-width: 720px;
     width: 100%;
     justify-self: center;
+  }
+}
+
+/* Short screens (13" laptops): trim the chrome above the board so the board,
+ * the score card with its controls, and the evaluation all fit at once. */
+@media (max-height: 820px) {
+  .app {
+    padding-top: 12px;
+  }
+
+  .topbar {
+    margin-bottom: 10px;
+  }
+
+  .board-column {
+    gap: 8px;
+    --board-chrome: 218px;
+  }
+
+  .board-shell {
+    grid-template-columns: 14px minmax(0, 1fr) 14px;
+    grid-template-rows: 14px minmax(0, 1fr) 14px;
+    gap: 4px;
+    padding: 6px;
   }
 }
 

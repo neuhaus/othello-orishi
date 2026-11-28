@@ -26,7 +26,9 @@ just the part that answers “where did this game go wrong?”.
   `X`/`O`/`-`, or a game with spaces/newlines. “Load game” starts the analysis
   immediately.
 - **Copy sequence** and **New game**.
-- **Responsive** layout: the board and sidebar stack on phones.
+- **Responsive** layout: the board and sidebar stack on phones. On short
+  laptop screens the board shrinks with the viewport height, so the whole
+  board, its score card and the evaluation stay on screen without scrolling.
 - **Light and dark themes**: the palette follows the operating system
   (`prefers-color-scheme`); the board keeps its felt-green look in both.
 - **Analysis options** in the burger menu at the top right: opening-book toggle,
