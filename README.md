@@ -108,28 +108,107 @@ location /othello-orishi/ {
 }
 ```
 
-For Apache:
+For Apache, enable the modules once (names and packages vary by distribution;
+on Debian/Ubuntu):
+
+```bash
+sudo a2enmod headers mime rewrite deflate
+# Optional, only for on-the-fly Brotli:
+# sudo apt install libapache2-mod-brotli && sudo a2enmod brotli
+sudo systemctl reload apache2
+```
+
+Put this in the site's `<Directory>` block (or an `.htaccess` with
+`AllowOverride All`):
 
 ```apache
 <Directory /var/www/othello-orishi>
+    Require all granted
+
+    # Needed for SharedArrayBuffer and wasm threads.
     Header always set Cross-Origin-Opener-Policy "same-origin"
     Header always set Cross-Origin-Embedder-Policy "require-corp"
+
     AddType application/wasm .wasm
     AddType application/octet-stream .data
-    AddOutputFilterByType DEFLATE application/octet-stream application/wasm \
-        text/javascript text/css text/html
+
+    # gzip on the fly; this uses mod_deflate, not mod_brotli.
+    AddOutputFilterByType DEFLATE application/wasm application/octet-stream \
+        text/javascript text/css text/html application/json image/svg+xml
 </Directory>
+```
+
+That example does **not** use `mod_brotli`. Brotli is optional (Apache 2.4.26
+or later): install and enable the module, then replace `DEFLATE` with
+`BROTLI_COMPRESS`. Enable only one of the two dynamic filters; with both
+configured, some Apache builds compress the response twice.
+
+Compressing the 37 MB data package on every request is wasteful. Precompress
+once and let Apache choose the `.br` or `.gz` copy; `mod_brotli` is not needed
+for this, because `AddEncoding` only labels an existing file:
+
+```bash
+tools/precompress.sh
+```
+
+```apache
+<Directory /var/www/othello-orishi>
+    Require all granted
+
+    RewriteEngine On
+    RewriteCond %{HTTP:Accept-Encoding} br
+    RewriteCond %{REQUEST_FILENAME} !\.br$
+    RewriteCond %{REQUEST_FILENAME}.br -f
+    RewriteRule ^(.*)$ $1.br [L]
+
+    RewriteCond %{HTTP:Accept-Encoding} gzip
+    RewriteCond %{REQUEST_FILENAME} !\.gz$
+    RewriteCond %{REQUEST_FILENAME}.gz -f
+    RewriteRule ^(.*)$ $1.gz [L]
+
+    AddEncoding br .br
+    AddEncoding gzip .gz
+    AddType application/wasm .wasm
+    AddType application/octet-stream .data
+
+    <FilesMatch "\.(br|gz)$">
+        # Never compress what is already compressed.
+        SetEnv no-gzip 1
+        SetEnv no-brotli 1
+        # Apache maps .br to the Breton language by default; clear that so a
+        # screen reader does not act on it.
+        Header always unset Content-Language
+    </FilesMatch>
+
+    <FilesMatch "\.(html|css|js|txt|json|svg|wasm|data)(\.(br|gz))?$">
+        Header append Vary Accept-Encoding
+    </FilesMatch>
+
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Embedder-Policy "require-corp"
+</Directory>
+```
+
+`REQUEST_FILENAME` is a filesystem path only in per-directory context. Directly
+inside `<VirtualHost>`, replace `%{REQUEST_FILENAME}.br` with
+`%{DOCUMENT_ROOT}%{REQUEST_URI}.br` (and the same for `.gz`); the
+[Othello XOT Trainer README](../othello-xot-trainer/README.md#serving-pre-compressed-files)
+shows both variants. Reload with `sudo systemctl reload apache2`.
+
+Check the response headers:
+
+```bash
+curl -sI https://example.com/othello-orishi/sensei_wasm_generated.wasm \
+  | grep -iE 'content-type|content-encoding|cross-origin'
+curl -sI -H 'Accept-Encoding: br' \
+  https://example.com/othello-orishi/sensei_wasm_generated.data \
+  | grep -i 'content-encoding'
 ```
 
 The `.data` file must be served as a binary type and should be compressed; it is
 37 MB raw. If you deploy precompressed `.gz`/`.br` files, regenerate or remove
 them after copying new engine artifacts — a stale compressed engine file is
 served in preference to the new one and prevents the engine from starting.
-
-For a server that would otherwise compress the 37 MB data package on every
-request, `tools/precompress.sh` writes `.br` and `.gz` files next to the assets.
-The Apache/nginx rules are the same ones described in the
-[Othello XOT Trainer README](../othello-xot-trainer/README.md#serving-pre-compressed-files).
 
 ## Using the analysis page
 
