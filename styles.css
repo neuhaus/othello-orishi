@@ -181,6 +181,11 @@
     border: 2px solid CanvasText;
   }
 
+  .player-half.is-to-move {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .disk.white,
   .mini-disc.white {
     background: Canvas;
@@ -548,10 +553,9 @@ a:hover {
   justify-self: center;
 }
 
-/* One card above the board: Black on the left, White on the right, and the
- * move controls in a footer row. Keeps the board framed by a single header. */
+/* Player strip below the board: Black on the left, White on the right, and
+ * the move controls in a footer row. */
 .player-box {
-  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
@@ -582,8 +586,16 @@ a:hover {
 }
 
 .player-half.is-to-move {
-  background: rgba(224, 185, 109, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(224, 185, 109, 0.3);
+  background: linear-gradient(180deg, rgba(224, 185, 109, 0.26), rgba(224, 185, 109, 0.12));
+  box-shadow:
+    inset 0 0 0 2px rgba(224, 185, 109, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 20px -10px rgba(224, 185, 109, 0.75);
+}
+
+.player-half.is-to-move .player-name,
+.player-half.is-to-move .disk-number {
+  color: var(--accent-text);
 }
 
 .player-identity {
@@ -615,19 +627,6 @@ a:hover {
   font-weight: 650;
   letter-spacing: 0.01em;
   white-space: nowrap;
-}
-
-.turn-chip {
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  white-space: nowrap;
-  background: rgba(224, 185, 109, 0.16);
-  color: var(--accent-text);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .player-numbers {
@@ -829,28 +828,11 @@ a:hover {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 7px rgba(0, 0, 0, 0.35);
 }
 
-.square.playable.no-eval::after {
-  content: "";
-  width: 12%;
-  height: 12%;
-  border-radius: 50%;
-  background: rgba(231, 239, 249, 0.4);
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.4);
-}
-
 /* ---------------------------------------------------------- move controls */
 
 .nav-group {
   display: flex;
   gap: 6px;
-}
-
-/* Below this width the name row and the score no longer fit side by side, so
- * both halves stack in the same way instead of one wrapping on its own. */
-@container (max-width: 620px) {
-  .player-identity {
-    flex: 1 1 100%;
-  }
 }
 
 .player-box .nav-group {
@@ -1445,6 +1427,14 @@ a:hover {
   }
 }
 
+@media (max-width: 420px) {
+  /* The disc pushes the player name and the disk count onto separate lines on
+     phones; the names are already explicit, and the to-move highlight stays. */
+  .mini-disc {
+    display: none;
+  }
+}
+
 @media (max-width: 380px) {
   .app {
     padding-left: 8px;
@@ -1456,12 +1446,6 @@ a:hover {
     grid-template-rows: 12px minmax(0, 1fr) 12px;
     gap: 2px;
     padding: 4px;
-  }
-
-  /* The board group label and live region already announce whose turn it is;
-     the chip would crowd the navigation buttons into the disk count. */
-  .turn-chip {
-    display: none;
   }
 
   /* The circle duplicates the big evaluation and squeezes the status pill out
@@ -1539,12 +1523,25 @@ a:hover {
   }
 
   .player-half {
-    gap: 8px;
-    padding: 4px 7px;
+    gap: 6px;
+    padding: 4px 5px;
+  }
+
+  .player-identity {
+    gap: 6px;
+  }
+
+  .player-name {
+    font-size: 15px;
+  }
+
+  .mini-disc {
+    width: 16px;
+    height: 16px;
   }
 
   .player-numbers {
-    gap: 12px;
+    gap: 6px;
   }
 
   .disk-number {
@@ -1552,8 +1549,12 @@ a:hover {
   }
 
   .error-box {
-    min-width: 60px;
-    padding-left: 10px;
+    min-width: 44px;
+    padding-left: 6px;
+  }
+
+  .error-label {
+    letter-spacing: 0.02em;
   }
 
   .nav-group {

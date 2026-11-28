@@ -18,7 +18,7 @@ just the part that answers “where did this game go wrong?”.
 - **Score graph** for the whole game, with the same convention as Sensei:
   positive is Black, negative is White. Click or drag to jump to a move.
 - **Cumulative error counters** for Black and White, calculated from the change in
-  evaluation after each move. Both players share one card above the board, split
+  evaluation after each move. Both players share one card below the board, split
   into two halves, with the move controls underneath.
 - **Navigation** with the mouse, the move list, the arrow keys, Home/End, or the
   back/forward buttons in that card. Right-clicking the board goes back one move.
@@ -32,7 +32,9 @@ just the part that answers “where did this game go wrong?”.
 - **Light and dark themes**: the palette follows the operating system
   (`prefers-color-scheme`); the board keeps its felt-green look in both.
 - **Analysis options** in the burger menu at the top right: opening-book toggle,
-  board evaluations and analysis time per position.
+  board evaluations, analysis time per position, automatic evaluation after
+  each move, and continuous refinement until the position is solved or you
+  stop it. Options are remembered in `localStorage`.
 
 ## Accessibility
 
@@ -185,6 +187,10 @@ It loads the pattern evaluator and opening book on the main thread. Emscripten
 proxies filesystem reads from pthreads through the main thread, which is
 especially slow in Firefox; doing the initialisation on the main thread keeps
 startup responsive.
+
+It also makes a move played on the board the new primary line. Without that the
+web UI kept reporting the previously analysed line, so entering moves manually
+lost the evaluations of the earlier ones.
 
 With an Emscripten SDK available (for example at `~/src/emsdk`):
 

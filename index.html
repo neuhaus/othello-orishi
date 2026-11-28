@@ -72,7 +72,11 @@
           <input id="setting-evals" type="checkbox" checked>
         </label>
         <label class="setting setting-check">
-          <span>Continuous evaluation while browsing</span>
+          <span>Evaluate after each move</span>
+          <input id="setting-move-eval" type="checkbox" checked>
+        </label>
+        <label class="setting setting-check">
+          <span>Continuous evaluation</span>
           <input id="setting-continuous" type="checkbox" checked>
         </label>
       </div>
@@ -86,12 +90,29 @@
 
     <main class="workspace">
       <section class="board-column" aria-label="Board">
+        <div class="board-shell">
+          <div class="board-corner" aria-hidden="true"></div>
+          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+          <div class="board-corner" aria-hidden="true"></div>
+
+          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+          <div class="board-wrap">
+            <div id="board" class="board" role="group" aria-label="Othello board" aria-describedby="board-help"></div>
+          </div>
+          <p id="board-help" class="visually-hidden">Only legal moves can be focused. Use the left and right arrow keys to move through the game, Home and End for the first and last position, A to analyze, and Escape to stop.</p>
+          <p id="board-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+
+          <div class="board-corner" aria-hidden="true"></div>
+          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+          <div class="board-corner" aria-hidden="true"></div>
+        </div>
+
         <div class="player-box" role="group" aria-label="Players">
           <div class="player-half player-black" id="player-black">
             <div class="player-identity">
               <span class="mini-disc black" aria-hidden="true"></span>
               <span class="player-name">Black</span>
-              <span class="turn-chip" id="turn-black" hidden>to move</span>
             </div>
             <div class="player-numbers">
               <span class="disk-number" id="black-count" aria-label="Black disk count">2</span>
@@ -106,7 +127,6 @@
             <div class="player-identity">
               <span class="mini-disc white" aria-hidden="true"></span>
               <span class="player-name">White</span>
-              <span class="turn-chip" id="turn-white" hidden>to move</span>
             </div>
             <div class="player-numbers">
               <span class="disk-number" id="white-count" aria-label="White disk count">2</span>
@@ -131,24 +151,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
-        </div>
-
-        <div class="board-shell">
-          <div class="board-corner" aria-hidden="true"></div>
-          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-          <div class="board-corner" aria-hidden="true"></div>
-
-          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
-          <div class="board-wrap">
-            <div id="board" class="board" role="group" aria-label="Othello board" aria-describedby="board-help"></div>
-          </div>
-          <p id="board-help" class="visually-hidden">Only legal moves can be focused. Use the left and right arrow keys to move through the game, Home and End for the first and last position, A to analyze, and Escape to stop.</p>
-          <p id="board-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
-          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
-
-          <div class="board-corner" aria-hidden="true"></div>
-          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-          <div class="board-corner" aria-hidden="true"></div>
         </div>
 
       </section>

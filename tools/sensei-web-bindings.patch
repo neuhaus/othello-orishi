@@ -59,10 +59,23 @@ index 9922857..ed63402 100644
  }
  
 diff --git a/engine/main/main.h b/engine/main/main.h
-index fe84815..693de63 100644
+index fe84815..0825090 100644
 --- a/engine/main/main.h
 +++ b/engine/main/main.h
-@@ -160,6 +160,16 @@ class Main {
+@@ -65,7 +65,11 @@ class Main {
+       return false;
+     }
+     bool success = ToState(current_state_->NextState(square), true);
+-    if (success && evaluate_params_.sensei_action != SENSEI_EVALUATES) {
++    if (success) {
++      // A move clicked on the board must become the primary line, otherwise
++      // the web UI keeps reporting the previously analysed line and cannot
++      // navigate through the moves the user just played. Automatic moves
++      // already are the primary line, so this is a no-op for them.
+       current_state_->SetPrimaryLine();
+     }
+     return success;
+@@ -160,6 +164,16 @@ class Main {
      return last_state_flutter_->GetAnnotations();
    }
  

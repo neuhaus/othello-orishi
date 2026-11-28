@@ -76,8 +76,6 @@ const els = {
   whiteError: $('white-error'),
   playerBlack: $('player-black'),
   playerWhite: $('player-white'),
-  turnBlack: $('turn-black'),
-  turnWhite: $('turn-white'),
   progress: $('analysis-progress'),
   progressText: $('progress-text'),
   progressPercent: $('progress-percent'),
@@ -92,6 +90,7 @@ const els = {
   settingTime: $('setting-time'),
   settingBook: $('setting-book'),
   settingEvals: $('setting-evals'),
+  settingMoveEval: $('setting-move-eval'),
   settingContinuous: $('setting-continuous'),
 };
 
@@ -120,6 +119,7 @@ const state = {
   analysisTime: 0.25,
   useBook: true,
   continuous: true,
+  evalMoves: true,
   showEvals: true,
   toastTimer: null,
   graphDrag: false,
@@ -130,9 +130,6 @@ const state = {
   evalTimer: null,
   oneShot: false,
   oneShotStatus: 'done',
-  evalSignature: '',
-  evalStable: 0,
-  evalStartedAt: 0,
   moveListKey: '',
   suppressRender: false,
   hasPosition: false,
@@ -209,7 +206,7 @@ function paintBoard() {
     if (!square) continue;
     const disk = square.firstElementChild;
     const evalLabel = square.lastElementChild;
-    square.classList.remove('playable', 'best', 'no-eval');
+    square.classList.remove('playable', 'best');
     delete square.dataset.eval;
     if (evalLabel) evalLabel.textContent = '';
     const bit = 1n << BigInt(index);
@@ -256,8 +253,6 @@ function scoreLine() {
 function updateTurnChips() {
   const gameOver = isGameOver();
   const blackTurn = state.current?.black_turn ?? state.board.blackTurn;
-  els.turnBlack.hidden = gameOver || !blackTurn;
-  els.turnWhite.hidden = gameOver || blackTurn;
   els.playerBlack.classList.toggle('is-to-move', !gameOver && blackTurn);
   els.playerWhite.classList.toggle('is-to-move', !gameOver && !blackTurn);
   els.toMove.textContent = gameOver ? 'Game over' : blackTurn ? 'Black' : 'White';
@@ -361,7 +356,7 @@ function paintAnnotations() {
     const evalLabel = square.lastElementChild;
     const value = evaluations.get(index);
 
-    square.classList.remove('playable', 'best', 'no-eval');
+    square.classList.remove('playable', 'best');
     evalLabel.textContent = '';
 
     if (!legal.has(index)) {
@@ -372,15 +367,13 @@ function paintAnnotations() {
       square.disabled = false;
       if (value !== undefined) {
         square.dataset.eval = String(value);
-        if (analyzing) {
-          // No numbers (or best-move ring) while the engine is running.
-        } else if (state.showEvals) {
+        // With board evaluations off, leave legal squares unmarked as well:
+        // the numbers, the dots and the best-move ring are all annotations.
+        if (!analyzing && state.showEvals) {
           evalLabel.textContent = formatBoardEval(value);
-        } else {
-          square.classList.add('no-eval');
-        }
-        if (!analyzing && best !== null && Math.abs(value - best) < 1e-5) {
-          square.classList.add('best');
+          if (best !== null && Math.abs(value - best) < 1e-5) {
+            square.classList.add('best');
+          }
         }
       } else {
         delete square.dataset.eval;
@@ -420,6 +413,14 @@ function refreshAnnotations() {
   if (Array.isArray(children)) state.children = children;
 
   recomputeLine();
+  if (!state.current) {
+    // Without a running search there is no per-thread annotation for the
+    // current node, but the analysed line may already hold its evaluation (for
+    // example a book move scored while its parent was searched). Showing that
+    // costs no CPU.
+    const cached = state.nodesByDepth.get(state.currentDepth);
+    if (cached?.valid) state.current = cached;
+  }
   paintAnnotations();
   renderEvaluation();
   renderErrors();
@@ -926,9 +927,6 @@ function goToDepth(depth, { oneShot = false, oneShotStatus = 'done' } = {}) {
   if (!Number.isFinite(target)) return;
   stopEngine();
   state.mode = 'evaluating';
-  state.evalSignature = '';
-  state.evalStable = 0;
-  state.evalStartedAt = performance.now();
   state.oneShot = oneShot;
   state.oneShotStatus = oneShotStatus;
   state.current = null;
@@ -963,15 +961,6 @@ function updateNavigation() {
   els.btnCopy.disabled = !ready || (!state.fullSequence && !state.sequence);
   els.btnNew.disabled = !ready;
   els.btnExample.disabled = !ready;
-}
-
-function evaluationSignature() {
-  // What the board shows, at display precision: used to notice that the
-  // continuous evaluation has settled so the "Evaluating…" chip can stop.
-  return (state.children || [])
-    .filter((child) => child && Number.isFinite(child.eval))
-    .map((child) => child.eval.toFixed(2))
-    .join('|');
 }
 
 function scheduleEvaluate() {
@@ -1026,8 +1015,63 @@ function applyParams() {
     use_book: state.useBook,
     n_threads: engineThreadCount(),
     approx: false,
-    reevaluate_during_analysis: false,
+    // Continuous evaluation keeps refining positions that are already on the
+    // analysed line. With it off the engine relies on the cached (and book)
+    // values, which is what makes entering moves cheap.
+    reevaluate_during_analysis: state.continuous,
   });
+}
+
+/* ---------------------------------------------------------------- settings */
+
+const SETTINGS_KEY = 'orishi:settings';
+const TIME_OPTIONS = [0.1, 0.25, 0.5, 1, 2, 4];
+
+function loadSettings() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+  } catch (error) {
+    return;
+  }
+  if (!saved || typeof saved !== 'object') return;
+
+  const time = Number(saved.time);
+  if (TIME_OPTIONS.includes(time)) {
+    state.analysisTime = time;
+    els.settingTime.value = String(time);
+  }
+  if (typeof saved.book === 'boolean') {
+    state.useBook = saved.book;
+    els.settingBook.checked = saved.book;
+  }
+  if (typeof saved.evals === 'boolean') {
+    state.showEvals = saved.evals;
+    els.settingEvals.checked = saved.evals;
+  }
+  if (typeof saved.moveEval === 'boolean') {
+    state.evalMoves = saved.moveEval;
+    els.settingMoveEval.checked = saved.moveEval;
+  }
+  if (typeof saved.continuous === 'boolean') {
+    state.continuous = saved.continuous;
+    els.settingContinuous.checked = saved.continuous;
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      time: state.analysisTime,
+      book: state.useBook,
+      evals: state.showEvals,
+      moveEval: state.evalMoves,
+      continuous: state.continuous,
+    }));
+  } catch (error) {
+    // Storage can be unavailable (private windows); settings then last only
+    // for this page.
+  }
 }
 
 function analyzeGame() {
@@ -1193,9 +1237,6 @@ function loadGame(text, { autoAnalyze = false, fromExample = false } = {}) {
     analyzeGame();
   } else {
     state.mode = 'evaluating';
-    state.evalSignature = '';
-    state.evalStable = 0;
-    state.evalStartedAt = performance.now();
     state.api.evaluate();
     setStatus('analyzing', 'Evaluating…');
   }
@@ -1223,9 +1264,6 @@ function newGame() {
   state.suppressRender = false;
   refreshAnnotations();
   state.mode = 'evaluating';
-  state.evalSignature = '';
-  state.evalStable = 0;
-  state.evalStartedAt = performance.now();
   state.oneShot = true;
   state.oneShotStatus = 'ready';
   setStartupPhase('analyzing', 'Evaluating opening…');
@@ -1407,9 +1445,11 @@ function handleSquareClick(index) {
     return;
   }
 
-  // The engine's annotation line does not include moves clicked on the board,
-  // so rebuild the game from its updated sequence. That keeps the move list,
-  // the graph and the back/forward buttons in sync with what was played.
+  // Playing a move keeps the analysed tree, so evaluations of earlier moves
+  // survive. `playMove` makes the clicked move the primary line, therefore the
+  // move list and the graph pick it up without reloading the whole game (a
+  // reload calls NewGame() and throws the annotations away).
+  state.currentDepth += 1;
   let sequence = '';
   try {
     sequence = state.api.getSequence() || '';
@@ -1417,15 +1457,21 @@ function handleSquareClick(index) {
     console.error('Could not read the played sequence', error);
   }
   if (sequence) {
-    loadGame(sequence, { autoAnalyze: false });
+    state.sequence = sequence;
+    els.sequenceInput.value = sequence;
+    growSequenceInput();
+  }
+  refreshAnnotations();
+
+  if (!state.evalMoves) {
+    // Entering moves is deliberately CPU-free here: the new position stays
+    // unevaluated until the user presses Analyze.
+    setStatus('ready', 'Ready');
+    updateNavigation();
     return;
   }
 
-  state.currentDepth += 1;
   state.mode = 'evaluating';
-  state.evalSignature = '';
-  state.evalStable = 0;
-  state.evalStartedAt = performance.now();
   state.api.evaluate();
   setStatus('analyzing', 'Evaluating…');
 }
@@ -1502,25 +1548,14 @@ function onUpdateAnnotations(threadId, finished, move) {
       return;
     }
     if (!finished && state.continuous) {
-      const signature = evaluationSignature();
-      if (signature && signature === state.evalSignature) {
-        state.evalStable += 1;
-      } else {
-        state.evalSignature = signature;
-        state.evalStable = 0;
-      }
-      const budget = Math.min(6000, Math.max(1500, state.analysisTime * 2000));
-      const elapsed = performance.now() - state.evalStartedAt;
-      if (state.evalStable >= 1 || elapsed > budget) {
-        // The displayed scores stopped moving (or the spot has been searched
-        // long enough): stop refining and clear the "Evaluating…" indicator.
-        state.mode = 'idle';
-        setStatus('ready', 'Ready');
-        updateNavigation();
-        return;
-      }
+      // Keep refining while continuous evaluation is on and the position is
+      // not solved. The engine reports `finished` when it has nothing left to
+      // search; navigating, entering a move or Stop ends the loop too.
       scheduleEvaluate();
-    } else if (finished) {
+    } else if (finished || !state.continuous) {
+      // Without continuous evaluation one engine pass is all we asked for.
+      // The engine does not always report `finished` for a single position, so
+      // end the phase here instead of leaving the UI on "Evaluating…".
       state.mode = 'idle';
       setStatus('ready', 'Ready');
       updateNavigation();
@@ -1666,6 +1701,7 @@ function bindEvents() {
   els.settingTime.addEventListener('change', () => {
     state.analysisTime = Number(els.settingTime.value);
     applyParams();
+    saveSettings();
     if (state.mode === 'analyzing') {
       showToast('New time per position will apply as analysis continues.');
     }
@@ -1673,6 +1709,7 @@ function bindEvents() {
   els.settingBook.addEventListener('change', () => {
     state.useBook = els.settingBook.checked;
     applyParams();
+    saveSettings();
     if (state.mode === 'analyzing') {
       stopAnalysis();
       analyzeGame();
@@ -1681,9 +1718,25 @@ function bindEvents() {
   els.settingEvals.addEventListener('change', () => {
     state.showEvals = els.settingEvals.checked;
     paintAnnotations();
+    saveSettings();
+  });
+  els.settingMoveEval.addEventListener('change', () => {
+    state.evalMoves = els.settingMoveEval.checked;
+    saveSettings();
+    if (!state.evalMoves && state.mode === 'evaluating') {
+      // Stop refining the current position as soon as the user opts out.
+      clearTimeout(state.evalTimer);
+      state.evalTimer = null;
+      stopEngine();
+      state.mode = 'idle';
+      setStatus('ready', 'Ready');
+      updateNavigation();
+    }
   });
   els.settingContinuous.addEventListener('change', () => {
     state.continuous = els.settingContinuous.checked;
+    applyParams();
+    saveSettings();
   });
 
   els.graphCanvas.addEventListener('pointerdown', (event) => {
@@ -1750,6 +1803,7 @@ function bindEvents() {
 /* ------------------------------------------------------------------- boot */
 
 function boot() {
+  loadSettings();
   createBoard();
   growSequenceInput();
   paintInitialBoard();
