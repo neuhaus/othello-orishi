@@ -32,9 +32,9 @@ just the part that answers “where did this game go wrong?”.
 - **Light and dark themes**: the palette follows the operating system
   (`prefers-color-scheme`); the board keeps its felt-green look in both.
 - **Analysis options** in the burger menu at the top right: opening-book toggle,
-  board evaluations, analysis time per position, automatic evaluation after
-  each move, and continuous refinement until the position is solved or you
-  stop it. Options are remembered in `localStorage`.
+  board evaluations, search time per position, automatic evaluation after each
+  move, and continuous refinement until the position is solved or you stop it.
+  Options are remembered in `localStorage`.
 
 ## Accessibility
 

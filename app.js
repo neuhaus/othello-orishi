@@ -131,7 +131,6 @@ const state = {
   graphGeometry: null,
   pendingGame: null,
   scriptWarning: null,
-  evalTimer: null,
   oneShot: false,
   oneShotStatus: 'done',
   moveListKey: '',
@@ -977,17 +976,35 @@ function updateNavigation() {
   els.btnExample.disabled = !ready;
 }
 
+/* Analysis and continuous evaluation are driven from annotation callbacks.
+ * A MessageChannel task is not subject to the timer throttling that Firefox
+ * applies to background or occluded windows, unlike setTimeout(0), so the
+ * analysis keeps its configured pace when the window is not in front. */
+const evalQueue = new MessageChannel();
+let evalQueued = false;
+let evalToken = 0;
+
+evalQueue.port1.onmessage = (event) => {
+  if (event.data !== evalToken) return;
+  evalQueued = false;
+  if (!state.api || state.mode === 'idle') return;
+  try {
+    state.api.evaluate();
+  } catch (error) {
+    console.error('evaluate failed', error);
+  }
+};
+
 function scheduleEvaluate() {
-  if (state.evalTimer) return;
-  state.evalTimer = setTimeout(() => {
-    state.evalTimer = null;
-    if (!state.api || state.mode === 'idle') return;
-    try {
-      state.api.evaluate();
-    } catch (error) {
-      console.error('evaluate failed', error);
-    }
-  }, 0);
+  if (evalQueued) return;
+  evalQueued = true;
+  evalQueue.port2.postMessage(++evalToken);
+}
+
+function cancelScheduledEvaluate() {
+  if (!evalQueued) return;
+  evalQueued = false;
+  evalToken += 1;
 }
 
 function setProgress() {
@@ -1019,7 +1036,7 @@ function engineThreadCount() {
 }
 
 function applyParams() {
-  if (!state.api) return;
+  if (!state.api || !state.ready) return;
   const first = state.analysisTime;
   state.api.updateParams({
     max_time_first_eval: 0.15,
@@ -1116,8 +1133,7 @@ function stopEngine() {
 
 function stopAnalysis() {
   if (state.mode === 'idle') return;
-  clearTimeout(state.evalTimer);
-  state.evalTimer = null;
+  cancelScheduledEvaluate();
   state.oneShot = false;
   stopEngine();
   state.mode = 'idle';
@@ -1739,8 +1755,7 @@ function bindEvents() {
     saveSettings();
     if (!state.evalMoves && state.mode === 'evaluating') {
       // Stop refining the current position as soon as the user opts out.
-      clearTimeout(state.evalTimer);
-      state.evalTimer = null;
+      cancelScheduledEvaluate();
       stopEngine();
       state.mode = 'idle';
       setStatus('ready', 'Ready');
