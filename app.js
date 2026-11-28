@@ -311,6 +311,10 @@ function paintAnnotations() {
   }
 
   const best = evaluations.size > 0 ? Math.max(...evaluations.values()) : null;
+  // While the engine walks the game, each step repaints the board. Showing the
+  // evaluations there makes the numbers flicker, so keep the board clean until
+  // the analysis stops or the reader navigates.
+  const analyzing = state.mode === 'analyzing';
 
   for (let index = 0; index < 64; index++) {
     const square = squareEls[index];
@@ -328,12 +332,14 @@ function paintAnnotations() {
       square.classList.add('playable');
       square.disabled = false;
       square.dataset.eval = String(value);
-      if (state.showEvals) {
+      if (analyzing) {
+        // No numbers (or best-move ring) while the engine is running.
+      } else if (state.showEvals) {
         evalLabel.textContent = formatBoardEval(value);
       } else {
         square.classList.add('no-eval');
       }
-      if (best !== null && Math.abs(value - best) < 1e-5) {
+      if (!analyzing && best !== null && Math.abs(value - best) < 1e-5) {
         square.classList.add('best');
       }
     }
