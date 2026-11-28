@@ -23,6 +23,10 @@ const PASS_MOVE = 64;
 const NO_MOVE = 255;
 const SETUP_MOVE = 66;
 
+// As in Sensei's "Highlight distance from best move" preference: every move
+// within this many disks of the best evaluation gets the best-move colour.
+const BEST_MOVE_DELTA = 1.0;
+
 // A short, fully legal game used as the first thing on screen. It is long
 // enough to show errors and a graph, short enough to analyze in a few seconds.
 const SAMPLE_SEQUENCE = 'c4c5c6c3d3e3f5b5e2f3d2e6g2c7a5g5e7f1e1';
@@ -206,7 +210,7 @@ function paintBoard() {
     if (!square) continue;
     const disk = square.firstElementChild;
     const evalLabel = square.lastElementChild;
-    square.classList.remove('playable', 'best');
+    square.classList.remove('playable', 'best', 'top', 'next-move');
     delete square.dataset.eval;
     if (evalLabel) evalLabel.textContent = '';
     const bit = 1n << BigInt(index);
@@ -267,7 +271,9 @@ function updateSquareAria(index, isBlack, isWhite) {
   else parts.push('empty');
   if (square.firstElementChild?.classList.contains('last')) parts.push('last move');
   if (square.classList.contains('playable')) parts.push('legal move');
-  if (square.classList.contains('best')) parts.push('best move');
+  if (square.classList.contains('next-move')) parts.push('move played');
+  if (square.classList.contains('top')) parts.push('best move');
+  else if (square.classList.contains('best')) parts.push('one of the best moves');
   if (square.dataset.eval !== undefined) {
     const value = Number(square.dataset.eval);
     const turn = state.current?.black_turn ?? state.board.blackTurn;
@@ -349,6 +355,10 @@ function paintAnnotations() {
   // the reader. Evaluations only add the numbers and the best-move ring.
   const color = state.board?.blackTurn ? BLACK : WHITE;
   const legal = new Set(legalMoves(boardCells(), color));
+  // The move that was actually played from this position. Sensei highlights it
+  // so the reader can compare it with the engine's best move.
+  const nextMove =
+    state.currentDepth < state.maxDepth ? state.moves[state.currentDepth + 1] : undefined;
 
   for (let index = 0; index < 64; index++) {
     const square = squareEls[index];
@@ -356,7 +366,7 @@ function paintAnnotations() {
     const evalLabel = square.lastElementChild;
     const value = evaluations.get(index);
 
-    square.classList.remove('playable', 'best');
+    square.classList.remove('playable', 'best', 'top', 'next-move');
     evalLabel.textContent = '';
 
     if (!legal.has(index)) {
@@ -365,14 +375,18 @@ function paintAnnotations() {
     } else {
       square.classList.add('playable');
       square.disabled = false;
+      if (!analyzing && index === nextMove) {
+        square.classList.add('next-move');
+      }
       if (value !== undefined) {
         square.dataset.eval = String(value);
         // With board evaluations off, leave legal squares unmarked as well:
         // the numbers, the dots and the best-move ring are all annotations.
         if (!analyzing && state.showEvals) {
           evalLabel.textContent = formatBoardEval(value);
-          if (best !== null && Math.abs(value - best) < 1e-5) {
+          if (best !== null && value > best - BEST_MOVE_DELTA) {
             square.classList.add('best');
+            if (Math.abs(value - best) < 1e-5) square.classList.add('top');
           }
         }
       } else {

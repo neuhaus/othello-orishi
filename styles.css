@@ -175,6 +175,11 @@
     outline-offset: -3px;
   }
 
+  .square.next-move {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .disk.black,
   .mini-disc.black {
     background: CanvasText;
@@ -762,9 +767,10 @@ a:hover {
   z-index: 2;
 }
 
-.square.best {
-  box-shadow: inset 0 0 0 2px rgba(240, 201, 125, 0.95);
-  z-index: 1;
+/* The move actually played from the current position, kept in sync while
+ * navigating. A slightly brighter square, as in Sensei. */
+.square.next-move {
+  background: color-mix(in srgb, #ffffff 13%, var(--board-a));
 }
 
 .disk {
@@ -824,7 +830,7 @@ a:hover {
 }
 
 .square.best .eval {
-  color: #ffedbc;
+  color: #ffe08a;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 7px rgba(0, 0, 0, 0.35);
 }
 
