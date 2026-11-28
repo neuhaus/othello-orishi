@@ -1006,6 +1006,15 @@ function setProgress() {
 
 /* --------------------------------------------------------------- analysis */
 
+function engineThreadCount() {
+  // ?threads=N makes it easy to test Firefox's evaluator-thread startup cost.
+  const requested = Number(new URLSearchParams(window.location.search).get('threads'));
+  if (Number.isFinite(requested) && requested >= 1) {
+    return Math.max(1, Math.min(16, Math.floor(requested)));
+  }
+  return Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4));
+}
+
 function applyParams() {
   if (!state.api) return;
   const first = state.analysisTime;
@@ -1015,7 +1024,7 @@ function applyParams() {
     max_time_analysis: first,
     max_time_play: first,
     use_book: state.useBook,
-    n_threads: Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4)),
+    n_threads: engineThreadCount(),
     approx: false,
     reevaluate_during_analysis: false,
   });
@@ -1533,6 +1542,7 @@ async function startEngine() {
   try {
     debugTime('engine import started', {
       hardwareConcurrency: navigator.hardwareConcurrency,
+      threads: engineThreadCount(),
       crossOriginIsolated,
     });
     const { SenseiAPI } = await import('./sensei_api.js');
