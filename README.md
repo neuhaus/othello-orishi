@@ -141,6 +141,11 @@ The patch also makes the `ui` library static for the WebAssembly target. With
 recent Emscripten versions a `SHARED` library produces a separate `libui.so`
 side module; the web app needs the single-file engine.
 
+It loads the pattern evaluator and opening book on the main thread. Emscripten
+proxies filesystem reads from pthreads through the main thread, which is
+especially slow in Firefox; doing the initialisation on the main thread keeps
+startup responsive.
+
 With an Emscripten SDK available (for example at `~/src/emsdk`):
 
 ```bash
