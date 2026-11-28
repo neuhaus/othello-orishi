@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#11151c">
+  <meta name="description" content="Othello Orishi - a web version of the Othello Sensei analysis mode. Paste a game, analyze every move, and see the score graph and player errors.">
+  <title>Othello Orishi — Sensei analysis for the web</title>
+  <script src="coi-serviceworker.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311151c'/%3E%3Ccircle cx='24' cy='32' r='12' fill='%23f5f7fa'/%3E%3Ccircle cx='40' cy='32' r='12' fill='%230b0d11' stroke='%238fa0b8' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#analysis">Skip to analysis</a>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Othello Orishi">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-disc light"></span>
+          <span class="brand-disc dark"></span>
+        </span>
+        <span class="brand-copy">
+          <h1 class="brand-name">Othello <em>Orishi</em></h1>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="engine-status" class="status-pill is-loading" role="status" aria-live="polite" aria-atomic="true">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="engine-status-text">Loading engine…</span>
+        </span>
+        <button id="btn-analyze" class="btn btn-primary" type="button" aria-keyshortcuts="A" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Analyze game</span>
+        </button>
+        <button id="btn-stop" class="btn btn-ghost" type="button" aria-keyshortcuts="Escape" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          <span>Stop</span>
+        </button>
+        <button id="btn-settings" class="icon-btn topbar-icon" type="button"
+                popovertarget="settings-menu" aria-expanded="false"
+                aria-controls="settings-menu" aria-label="Analysis options" title="Analysis options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="settings-menu" class="settings-menu" popover role="dialog" aria-label="Analysis options">
+      <h2 class="settings-menu-title">Analysis options</h2>
+      <div class="settings-body">
+        <label class="setting">
+          <span>Seconds per position</span>
+          <select id="setting-time">
+            <option value="0.1">0.1 s</option>
+            <option value="0.25" selected>0.25 s</option>
+            <option value="0.5">0.5 s</option>
+            <option value="1">1 s</option>
+            <option value="2">2 s</option>
+            <option value="4">4 s</option>
+          </select>
+        </label>
+        <label class="setting setting-check">
+          <span>Use the opening book</span>
+          <input id="setting-book" type="checkbox" checked>
+        </label>
+        <label class="setting setting-check">
+          <span>Show evaluations on the board</span>
+          <input id="setting-evals" type="checkbox" checked>
+        </label>
+        <label class="setting setting-check">
+          <span>Continuous evaluation while browsing</span>
+          <input id="setting-continuous" type="checkbox" checked>
+        </label>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <section class="board-column" aria-label="Board">
+        <div class="player-box" role="group" aria-label="Players">
+          <div class="player-half player-black" id="player-black">
+            <div class="player-identity">
+              <span class="mini-disc black" aria-hidden="true"></span>
+              <span class="player-name">Black</span>
+              <span class="turn-chip" id="turn-black" hidden>to move</span>
+            </div>
+            <div class="player-numbers">
+              <span class="disk-number" id="black-count" aria-label="Black disk count">2</span>
+              <span class="error-box" title="Cumulative error">
+                <span class="error-label">error</span>
+                <span class="error-value" id="black-error">—</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="player-half player-white" id="player-white">
+            <div class="player-identity">
+              <span class="mini-disc white" aria-hidden="true"></span>
+              <span class="player-name">White</span>
+              <span class="turn-chip" id="turn-white" hidden>to move</span>
+            </div>
+            <div class="player-numbers">
+              <span class="disk-number" id="white-count" aria-label="White disk count">2</span>
+              <span class="error-box" title="Cumulative error">
+                <span class="error-label">error</span>
+                <span class="error-value" id="white-error">—</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="nav-group" role="group" aria-label="Navigate the game">
+            <button id="btn-first" class="icon-btn" type="button" title="First position (Home)" aria-label="First position" aria-keyshortcuts="Home" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-undo" class="icon-btn" type="button" title="Previous move (←)" aria-label="Previous move" aria-keyshortcuts="ArrowLeft" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-redo" class="icon-btn" type="button" title="Next move (→)" aria-label="Next move" aria-keyshortcuts="ArrowRight" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-last" class="icon-btn" type="button" title="Last position (End)" aria-label="Last position" aria-keyshortcuts="End" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="board-shell">
+          <div class="board-corner" aria-hidden="true"></div>
+          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+          <div class="board-corner" aria-hidden="true"></div>
+
+          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+          <div class="board-wrap">
+            <div id="board" class="board" role="group" aria-label="Othello board" aria-describedby="board-help"></div>
+            <div id="board-overlay" class="board-overlay" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="board-overlay-text">Loading engine…</span>
+            </div>
+          </div>
+          <p id="board-help" class="visually-hidden">Only legal moves can be focused. Use the left and right arrow keys to move through the game, Home and End for the first and last position, A to analyze, and Escape to stop.</p>
+          <p id="board-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+          <div class="board-ranks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+
+          <div class="board-corner" aria-hidden="true"></div>
+          <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+          <div class="board-corner" aria-hidden="true"></div>
+        </div>
+
+      </section>
+
+      <aside id="analysis" class="sidebar" aria-label="Analysis" tabindex="-1">
+        <section class="card eval-card">
+          <div class="eval-top">
+            <div>
+              <h2 class="eyebrow">Evaluation</h2>
+              <div class="eval-big" id="eval-big">—</div>
+              <div class="eval-sub" id="eval-sub">Waiting for the engine</div>
+            </div>
+            <div class="eval-badge" id="eval-badge" aria-hidden="true">—</div>
+          </div>
+
+          <div class="analysis-progress" id="analysis-progress" hidden
+               role="progressbar" aria-label="Game analysis progress"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+               aria-valuetext="0 of 0 positions analyzed">
+            <div class="progress-head" aria-hidden="true">
+              <span id="progress-text">Analyzing…</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          </div>
+
+          <dl class="eval-facts">
+            <div>
+              <dt>Best move</dt>
+              <dd id="best-move">—</dd>
+            </div>
+            <div>
+              <dt>To move</dt>
+              <dd id="to-move">Black</dd>
+            </div>
+            <div>
+              <dt>Empties</dt>
+              <dd id="empties">60</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card graph-card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">Score graph</div>
+              <h2>Every move, evaluated</h2>
+            </div>
+            <div class="graph-legend" aria-hidden="true">
+              <span><i class="legend-swatch positive"></i>Black</span>
+              <span><i class="legend-swatch negative"></i>White</span>
+            </div>
+          </div>
+          <div class="graph-box">
+            <canvas id="score-graph" tabindex="0" role="img"
+                    aria-label="Score graph"
+                    aria-describedby="graph-help"
+                    aria-keyshortcuts="ArrowLeft ArrowRight Home End"></canvas>
+            <div id="graph-tooltip" class="graph-tooltip" hidden></div>
+          </div>
+          <p id="graph-help" class="visually-hidden">Score graph. Each bar is the evaluation after a move; bars above the line favour Black, bars below favour White. Use the left and right arrow keys to navigate moves.</p>
+        </section>
+
+        <section class="card stats-card">
+          <h2 class="visually-hidden">Engine statistics</h2>
+          <div class="stats-grid">
+            <div><span class="stat-label">Positions</span><span class="stat-value" id="stat-positions">—</span></div>
+            <div><span class="stat-label">Speed</span><span class="stat-value" id="stat-speed">—</span></div>
+            <div><span class="stat-label">Search time</span><span class="stat-value" id="stat-time">—</span></div>
+            <div><span class="stat-label">Analyzed</span><span class="stat-value" id="stat-analyzed">0 / 0</span></div>
+          </div>
+        </section>
+
+        <section class="card game-card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">Game</div>
+              <h2>Paste a transcript to analyze</h2>
+            </div>
+            <button id="btn-example" class="btn btn-small btn-ghost" type="button" aria-label="Load example game">Example</button>
+          </div>
+          <p class="paste-hint" id="paste-hint">Paste a transcript anywhere — analysis starts automatically.</p>
+          <label class="visually-hidden" for="sequence-input">Game sequence or board position</label>
+          <textarea id="sequence-input" class="sequence-input" spellcheck="false" rows="3"
+                    aria-describedby="sequence-help paste-hint"
+                    placeholder="Paste a game transcript (e.g. c4c5c6c3…) or a 64-square board"></textarea>
+          <p id="sequence-help" class="visually-hidden">Paste move pairs such as c4 c5 c6, or a 64-character board using X for Black, O for White and dash for empty.</p>
+          <div class="game-actions">
+            <button id="btn-load" class="btn btn-small btn-primary" type="button">Load &amp; analyze</button>
+            <button id="btn-copy" class="btn btn-small btn-ghost" type="button">Copy sequence</button>
+            <button id="btn-new" class="btn btn-small btn-ghost" type="button">New game</button>
+          </div>
+          <div class="sequence-meta" id="sequence-meta">No game loaded.</div>
+          <div class="move-list" id="move-list" role="group" aria-label="Moves"></div>
+        </section>
+
+     </aside>
+    </main>
+
+    <footer class="footer">
+      <span>Engine and pattern evaluation by <a href="https://github.com/borassi/othello-sensei" target="_blank" rel="noopener">Othello Sensei</a>.</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <span>Web analysis UI: Othello Orishi.</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <span class="footer-keys" aria-label="Keyboard shortcuts: left and right arrows move, A analyzes, Escape stops">← → move · A analyze · Esc stop</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

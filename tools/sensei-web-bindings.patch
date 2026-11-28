@@ -1,0 +1,123 @@
+diff --git a/engine/CMakeLists.txt b/engine/CMakeLists.txt
+index 81ba85f..32d08eb 100644
+--- a/engine/CMakeLists.txt
++++ b/engine/CMakeLists.txt
+@@ -59,7 +59,7 @@ IF(NOT DEFINED PROFILE)
+ ENDIF()
+ 
+ # Change to disable tests.
+-SET(ENABLE_GOOGLETEST TRUE)
++SET(ENABLE_GOOGLETEST FALSE)
+ 
+ MESSAGE("Compiler: ${CMAKE_CXX_COMPILER_ID}")
+ 
+diff --git a/engine/main/CMakeLists.txt b/engine/main/CMakeLists.txt
+index f6ea5f2..896f6e8 100644
+--- a/engine/main/CMakeLists.txt
++++ b/engine/main/CMakeLists.txt
+@@ -91,7 +91,7 @@ target_link_libraries( # Specifies the target library.
+ 
+ add_library(
+         ui
+-        SHARED
++        STATIC
+         ui.h
+         ui.cpp
+ )
+diff --git a/engine/main/main.h b/engine/main/main.h
+index fe84815..693de63 100644
+--- a/engine/main/main.h
++++ b/engine/main/main.h
+@@ -160,6 +160,16 @@ class Main {
+     return last_state_flutter_->GetAnnotations();
+   }
+ 
++  // Returns the annotations of the root of the game tree. Used by the web UI
++  // to walk the analyzed main line (the pointer is only read on the UI thread,
++  // after the engine signalled completion through UpdateAnnotations).
++  Annotations* GetFirstAnnotationsForUi() {
++    last_state_flutter_ = first_state_;
++    return last_state_flutter_->GetAnnotations();
++  }
++
++  bool IsAnalyzing() const { return analyzing_ != 0; }
++
+   void RandomXot(const std::string& source_name) {
+     Sequence sequence = xot_handler_.RandomSequence(source_name);
+     SetSequence(sequence, true);
+diff --git a/engine/main/ui.cpp b/engine/main/ui.cpp
+index a77e8cb..0016182 100644
+--- a/engine/main/ui.cpp
++++ b/engine/main/ui.cpp
+@@ -86,6 +86,14 @@ Annotations* GetStartAnnotations(void* ptr, int current_thread) {
+   return static_cast<Main*>(ptr)->GetStartAnnotations(current_thread);
+ }
+ 
++Annotations* GetFirstAnnotations(void* ptr) {
++  return static_cast<Main*>(ptr)->GetFirstAnnotationsForUi();
++}
++
++bool IsAnalyzing(void* ptr) {
++  return static_cast<Main*>(ptr)->IsAnalyzing();
++}
++
+ void RandomXot(void* ptr, char* source) { static_cast<Main*>(ptr)->RandomXot(source); }
+ 
+ void SetXotState(void* ptr, XotState xot_state) { static_cast<Main*>(ptr)->SetXotState(xot_state); }
+diff --git a/engine/main/ui.h b/engine/main/ui.h
+index cba8504..a716542 100644
+--- a/engine/main/ui.h
++++ b/engine/main/ui.h
+@@ -95,6 +95,12 @@ struct Annotations* GetCurrentAnnotations(void* ptr, int current_thread);
+ EXPORT
+ struct Annotations* GetStartAnnotations(void* ptr, int current_thread);
+ 
++EXPORT
++struct Annotations* GetFirstAnnotations(void* ptr);
++
++EXPORT
++bool IsAnalyzing(void* ptr);
++
+ EXPORT
+ void Stop(void* ptr);
+ 
+diff --git a/engine/wasm/wasm_bindings.cpp b/engine/wasm/wasm_bindings.cpp
+index 6b80ea6..bbf7246 100644
+--- a/engine/wasm/wasm_bindings.cpp
++++ b/engine/wasm/wasm_bindings.cpp
+@@ -100,6 +100,24 @@ emscripten::val GetCurrentEvaluation(uintptr_t ptr, int thread_id) {
+   return AnnotationToJS(ann);
+ }
+ 
++// Return the annotations along the main line of the current game, starting
++// from the starting position. Used by the web UI to draw the score graph and
++// to report the error of each player without having to navigate the tree from
++// Javascript (the tree pointers are not exposed to JS).
++emscripten::val GetMainLine(uintptr_t ptr) {
++  emscripten::val result = emscripten::val::array();
++
++  struct Annotations* ann =
++      GetFirstAnnotations(reinterpret_cast<void*>(ptr));
++  int index = 0;
++  while (ann != nullptr) {
++    result.set(index++, AnnotationToJS(ann));
++    ann = ann->next_state_primary;
++  }
++
++  return result;
++}
++
+ // Return the children evaluations as Javascript objects.
+ emscripten::val GetChildrenEvaluations(uintptr_t ptr, int thread_id) {
+   emscripten::val result = emscripten::val::array();
+@@ -269,6 +287,10 @@ EMSCRIPTEN_BINDINGS(othello_module) {
+     }));
+     function("getCurrentAnnotations", &wrap<GetCurrentAnnotations>::call, allow_raw_pointers());
+     function("getStartAnnotations",   &wrap<GetStartAnnotations>::call,   allow_raw_pointers());
++    function("getMainLine", optional_override([](uintptr_t ptr) {
++      return GetMainLine(ptr);
++    }));
++    function("isAnalyzing", &wrap<IsAnalyzing>::call);
+     function("getGameToSave",         &wrap<GetGameToSave>::call,         allow_raw_pointers());
+     function("mutableGameMetadata",   &wrap<MutableGameMetadata>::call,   allow_raw_pointers());
+     function("getThorMetadata",       &wrap<GetThorMetadata>::call,       allow_raw_pointers());
